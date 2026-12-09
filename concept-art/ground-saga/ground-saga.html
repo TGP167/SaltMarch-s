@@ -1,0 +1,147 @@
+<title>Ground Saga Fleet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono&display=swap">
+<style>
+/* Layout: one review column. Sheets keep their native pixels and scroll sideways inside their boards. Committed
+   dark look, like a light table for render sheets. Kestrel warm, Veyran violet. */
+:root{--bg:#18191c;--panel:#222429;--board:#232429;--ink:#e7e3da;--muted:#a3a097;--line:#34363c;
+--k:#e0a27e;--v:#a8c4e8;
+--display:"Chakra Petch",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1240px;margin:0 auto;display:grid;gap:48px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:.04em}
+h1{font-size:clamp(28px,4.6vw,44px);text-transform:uppercase}
+h2{font-size:20px;text-transform:uppercase;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h3{font-size:16px}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+p,li{color:var(--muted);max-width:78ch}p{margin:8px 0 0}
+a{color:var(--ink)}a:focus-visible{outline:2px solid var(--v);outline-offset:2px}
+.k{color:var(--k)}.v{color:var(--v)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+nav a{background:var(--panel);padding:6px 12px;border-radius:4px;text-decoration:none;font-weight:600;font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:18px;margin-top:16px}
+.side{background:var(--panel);border-radius:6px;padding:16px 20px;min-width:0;border-top:3px solid var(--c)}
+.side.kc{--c:var(--k)}.side.vy{--c:var(--v)}
+.side h3{color:var(--c)}
+.side dl{margin:10px 0 0;display:grid;gap:8px}
+.side dt{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.side dd{margin:0;color:var(--muted)}
+.refs{margin:10px 0 0;padding-left:18px}.refs li{margin-top:8px}
+.board{margin-top:14px;background:var(--board);border-radius:4px;padding:10px;overflow-x:auto}
+.board img{image-rendering:pixelated;display:block;max-width:none}
+.board.fit img{max-width:100%;height:auto}
+.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:14px;margin-top:14px}
+.clips figure{margin:0;background:var(--board);border-radius:4px;padding:8px;min-width:0}
+.clips video{width:100%;height:auto;display:block;image-rendering:pixelated}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.review{display:grid;gap:10px;margin-top:14px;counter-reset:q}
+.review div{background:var(--panel);border-radius:4px;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline}
+.review b{font:600 12px var(--mono);padding:2px 8px;border-radius:3px;white-space:nowrap}
+.yes{background:#2f4a33;color:#bfe3c2}.part{background:#4d4227;color:#f0d99b}
+.review p{margin:0;grid-column:2}
+.review h3{font-size:15px;grid-column:2}
+code{font:13px var(--mono);color:var(--ink)}
+</style>
+<main>
+<header>
+<p class="eyebrow">Concept review · ground roster · not in the game</p>
+<h1>Corsair and Dominion on the ground</h1>
+<p>All 29 ground rows in the roster, redesigned for both factions from Star Wars design principles, not copied shapes. These are the ground halves of the air saga: <span class="k">Kestrel</span> is machinery you can see; <span class="v">Veyran</span> is pure form standing on a stance.</p>
+<nav><a href="#study">References</a><a href="#directions">Identities</a><a href="#showcase">A · Showcase</a><a href="#roster">B · Roster</a><a href="#gameplay">C · Gameplay</a><a href="#review">Review</a><a href="#files">Files</a></nav>
+</header>
+
+<section id="study"><h2>Reference study</h2>
+<p>I studied these through Wookieepedia's image API, for what each one teaches rather than how it looks.</p>
+<ul class="refs">
+<li><a href="https://starwars.fandom.com/wiki/All_Terrain_Armored_Transport">AT-AT</a>, <a href="https://starwars.fandom.com/wiki/All_Terrain_Scout_Transport">AT-ST</a>: height and stance are identity. A tall head on a low base reads as a sensor or command vehicle at any distance.</li>
+<li><a href="https://starwars.fandom.com/wiki/TX-225_GAVw_%22Occupier%22_combat_assault_tank">TX-225 Occupier</a>: Imperial armour is a flat, hard, low slab on repulsors.</li>
+<li><a href="https://starwars.fandom.com/wiki/All_Terrain_Tactical_Enforcer">AT-TE</a>, <a href="https://starwars.fandom.com/wiki/All_Terrain_Reconnaissance_Transport">AT-RT</a>: many legs make a comb in profile, so the drive is the silhouette.</li>
+<li><a href="https://starwars.fandom.com/wiki/TX-130_Saber-class_fighter_tank">TX-130 Saber</a>, <a href="https://starwars.fandom.com/wiki/T2-B_Repulsor_Tank/Legends">T2-B</a>, <a href="https://starwars.fandom.com/wiki/AAC-1_speeder_tank">AAC-1</a>: the body is slung between separate drive pods, so the gap shows.</li>
+<li><a href="https://starwars.fandom.com/wiki/HAVw_A6_Juggernaut">HAVw A6 Juggernaut</a>: big exposed wheels under a tall, narrow hull with a raised cab.</li>
+<li><a href="https://starwars.fandom.com/wiki/Self-Propelled_Heavy_Artillery">SPHA</a>, <a href="https://starwars.fandom.com/wiki/Unstable_Terrain_Artillery_Transport">UT-AT</a>: artillery is a long platform built to carry one huge barrel, braced at many points.</li>
+<li><a href="https://starwars.fandom.com/wiki/Armored_Assault_Tank_Mk_I">AAT</a>, <a href="https://starwars.fandom.com/wiki/NR-N99_Persuader-class_droid_enforcer">NR-N99 Persuader</a>, <a href="https://starwars.fandom.com/wiki/OG-9_homing_spider_droid">OG-9 spider droid</a>, <a href="https://starwars.fandom.com/wiki/Corporate_Alliance_tank_droid">Corporate Alliance tank droid</a>: one dominant geometric idea per machine.</li>
+<li><a href="https://starwars.fandom.com/wiki/74-Z_speeder_bike">74-Z speeder bike</a>, <a href="https://starwars.fandom.com/wiki/Multi-Troop_Transport">MTT</a>: a scout is a speeder, not a small tank, and a carrier is a tall body with doors.</li>
+<li><a href="https://starwars.fandom.com/wiki/Clone_trooper">Clone trooper</a>, <a href="https://starwars.fandom.com/wiki/Stormtrooper">stormtrooper</a>: infantry repeat their army's vehicle language at human scale.</li>
+</ul></section>
+
+<section id="directions"><h2>Two identities</h2>
+<div class="two">
+<div class="side kc"><h3>Kestrel Compact · Corsair</h3><dl>
+<dt>Drive</dt><dd>Every hull rides on separate drive units: track pods, wheel drums or, for the scout, one big engine. Exposed struts join them to the body, and the gap shows.</dd>
+<dt>Stern and bow</dt><dd>Big cylindrical engines on the deck make a forked stern, as on the aircraft. The bow is a beaked glacis with a framed canopy, often offset.</dd>
+<dt>Weapons</dt><dd>Ball and lozenge turrets, long barrels with flash suppressors, red bolts.</dd>
+<dt>Without colour</dt><dd>Pods, cylinders and a beak.</dd></dl></div>
+<div class="side vy"><h3>Veyran Directorate · Dominion</h3><dl>
+<dt>Drive</dt><dd>Blunt arrowhead hulls float on repulsors. Dark ribbed panels hang to the ground like legs. Their count and angle set the role: wide and flat (light), four (MBT), six (heavy), raked back (fast), a comb (crawler), a curtain (carrier).</dd>
+<dt>Turrets</dt><dd>Stepped hexagonal tiers with a viewport slit on every step.</dd>
+<dt>Weapons</dt><dd>Twin heavy cannon, green bolts.</dd>
+<dt>Without colour</dt><dd>A stepped slab standing on splayed panels.</dd></dl></div>
+</div></section>
+
+<section id="showcase"><h2>A · Main vehicle showcase</h2>
+<p>The main battle tank and the heavy tank in the game camera, top and side views, then with every face flat black. Kestrel is on the left.</p>
+<div class="board"><img src="previews/showcase-mbt.png" alt="Kestrel and Veyran medium tanks in three-quarter, top and side views, coloured and untextured"></div>
+<div class="board"><img src="previews/showcase-heavy.png" alt="Kestrel and Veyran heavy tanks in three-quarter, top and side views, coloured and untextured"></div>
+</section>
+
+<section id="roster"><h2>B · Complete roster</h2>
+<p>Every ground row under its in-game name. Each row shows colour, untextured, and gameplay size over the map terrain. Each row shares one scale, and the gameplay columns keep the on-map size each unit has today.</p>
+<div class="board"><img src="previews/ground-lineup.png" alt="All 29 ground roster rows, Kestrel and Veyran, coloured, untextured and at gameplay size"></div>
+<h3 style="margin-top:22px">Silhouettes, one per chassis</h3>
+<p>Flat black, top and side views. Every chassis differs in hull and drive, not only in turret.</p>
+<div class="board"><img src="previews/ground-outlines.png" alt="Flat black top and side silhouettes for each of the ten chassis, both factions"></div>
+<h3 style="margin-top:22px">True size</h3>
+<div class="board"><img src="previews/ground-world-scale.png" alt="Every chassis at true size in side view beside a trooper"></div>
+</section>
+
+<section id="gameplay"><h2>C · Gameplay</h2>
+<p>Both forces over the map terrain at normal zoom: tank platoons, carriers, a scout, artillery behind, and infantry squads beside the vehicles. Veyran faces Kestrel from the right.</p>
+<div class="board"><img src="previews/battlefield-labelled.png" alt="Both ground forces on the map at gameplay zoom, labelled"></div>
+<div class="board"><img src="previews/battlefield.png" alt="The same battlefield without labels"></div>
+<div class="two">
+<div class="board" style="margin-top:0"><img src="previews/kestrel-force.png" alt="The Kestrel force alone on the map" style="max-width:100%;height:auto"></div>
+<div class="board" style="margin-top:0"><img src="previews/veyran-force.png" alt="The Veyran force alone on the map" style="max-width:100%;height:auto"></div>
+</div>
+<h3 style="margin-top:22px">Moving and firing</h3>
+<div class="clips">
+<figure><video src="previews/advance-kestrel.webm" poster="previews/advance-kestrel-frame.png" autoplay muted loop playsinline aria-label="Kestrel tanks and a rifle squad advancing and firing red bolts"></video><figcaption><span class="k">Kestrel</span>: heavy, medium and light tanks with a rifle squad. Tracks raise dust, and every barrel is aimed at the target in the model itself.</figcaption></figure>
+<figure><video src="previews/advance-veyran.webm" poster="previews/advance-veyran-frame.png" autoplay muted loop playsinline aria-label="Veyran tanks and a rifle squad advancing and firing green bolts"></video><figcaption><span class="v">Veyran</span>: the same platoon. Repulsor glow pulses under the panels; green bolts.</figcaption></figure>
+</div></section>
+
+<section id="review"><h2>Final review, colours off</h2>
+<p>Before this review I revised the geometry in two silhouette passes:</p>
+<ul>
+<li>The Kestrel light tank became the runner.</li>
+<li>The Veyran Cairn became the crawler.</li>
+<li>The carriers got distinct roofs.</li>
+<li>The Veyran trooper got a taller crest.</li>
+</ul>
+<div class="review">
+<div><b class="yes">Yes</b><h3>1 · Faction from geometry alone?</h3><p>Kestrel is pods or drums, cylinders and a beak. Veyran is a slab on splayed panels with stepped tiers.</p></div>
+<div><b class="part">Mostly</b><h3>2 · Role at gameplay zoom?</h3><p>The chassis read clearly. The weakest pairs are the bare Cairn against the Cairn field gun, and the bare light chassis against the light tank, which differ only by their fittings, as in the game.</p></div>
+<div><b class="yes">Yes</b><h3>3 · Distinctive outline per vehicle?</h3><p>Every chassis differs from the others in both top and side view. Within a chassis, the variants share their hull by design, because the game treats them as fittings.</p></div>
+<div><b class="part">Mostly</b><h3>4 · Believable mobility?</h3><p>Kestrel's tracks, wheel arms and stabilisers are believable. Veyran's repulsor panels are invented, but they follow one rule everywhere: they touch the ground, glow at the edge, and splay to match the role.</p></div>
+<div><b class="yes">Yes</b><h3>5 · Integrated weapons?</h3><p>Barrels come out of mantlets and tiers and aim from the model. The pintle guns are small and read as fittings, which they are.</p></div>
+<div><b class="part">Mostly</b><h3>6 · Engineered machine?</h3><p>Kestrel's struts, engines and road wheels explain how it works. Veyran is cleaner by intent, and its detail is a first pass.</p></div>
+<div><b class="yes">Yes</b><h3>7 · Star Wars-inspired, not copied?</h3><p>There are no walkers, because the roster has none. The closest to a reference are the Kestrel runner light tank (TX-130 Saber) and the Veyran carrier (Imperial troop transport).</p></div>
+<div><b class="yes">Yes</b><h3>8 · Factions distinct across the roster?</h3><p>Every row pairs pods, drums or an engine against panels, and off-white and rust against grey and black.</p></div>
+</div>
+<p><strong>Open points:</strong></p>
+<ul>
+<li>There is no weathering, and the treads don't animate.</li>
+<li>The infantry bob instead of walking.</li>
+<li>The Kestrel carrier's roof engines make it look heavier than its role.</li>
+</ul>
+</section>
+
+<section id="files"><h2>Files</h2>
+<p>Everything is in <code>concept-art/ground-saga/</code>:</p>
+<ul>
+<li>Models: <code>vehicles.js</code>.</li>
+<li>Renders: <code>render-ground.cjs</code>.</li>
+<li>Notes: <code>GROUND_SAGA.md</code>.</li>
+<li>Blender: 58 <code>.obj</code> files and <code>ground.blend</code> in <code>blender/</code>.</li>
+</ul>
+<p>Nothing in the game was changed.</p>
+</section>
+</main>

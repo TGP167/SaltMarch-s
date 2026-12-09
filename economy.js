@@ -1,7 +1,7 @@
 'use strict';
 
-const resources=['money','steel','fuel','supplies'];
-const resourceNames={money:'Money',steel:'Steel',fuel:'Fuel',supplies:'Supplies'};
+const resources=['money','steel','fuel','supplies','food','equipment','recruits'];
+const resourceNames={money:'Money',steel:'Steel',fuel:'Fuel',supplies:'Supplies',food:'Food',equipment:'Equipment',recruits:'Recruits'};
 function resourceImage(key,size=16){return 'art/resources/'+key+'-'+size+'.png'}
 function resourceIcon(key,size=16){
     const image=document.createElement('img');image.className='resource-icon';
@@ -33,14 +33,30 @@ function provinceYield(s,p){
     const [tax,material,base]=balance.provinces[p];
     return [tax,material,Math.round(base*(1+balance.industryBonus*(s.sites[p].industry||0)))];
 }
+// Every province adds Recruits to its owner's pool; a city adds more.
+const recruitRate=p=>cityNames[p]?balance.recruits.city:balance.recruits.province;
+// An Equipment Factory pays only while it operates: built, and its province not under attack.
+const armoryOperating=(s,p)=>Number(s.sites[p]?.armory)>=1&&!s.fights.some(f=>f.province===p);
+// Everything a province pays its owner per minute, as a stock record: the one source for income, the panels and the map.
+function provinceIncome(s,p){
+    const [tax,material,yieldRate]=provinceYield(s,p),rate=stockRecord([]);
+    rate.money=tax;
+    if(material)rate[material]+=yieldRate;
+    if(armoryOperating(s,p))rate.equipment+=balance.armory;
+    rate.recruits=recruitRate(p);
+    return rate;
+}
+// What a province pays its owner, worded the same everywhere it is shown.
+function provinceIncomeText(s,p){
+    const rate=provinceIncome(s,p);
+    return resources.filter(key=>rate[key]).map(key=>(key==='money'?'Taxes':resourceNames[key])+' '+rateText(rate[key])).join(' · ');
+}
 function incomeRates(s,side){
     const rate=stockRecord([]);
     for(const [p,owner] of s.owners.entries()){
-        const entry=balance.provinces[p];
-        if(owner!==side||!entry)continue;
-        const [tax,material,yieldRate]=provinceYield(s,p);
-        rate.money+=tax;
-        rate[material]+=yieldRate;
+        if(owner!==side||!balance.provinces[p])continue;
+        const income=provinceIncome(s,p);
+        for(const key of resources)rate[key]+=income[key];
     }
     return rate;
 }
@@ -52,6 +68,7 @@ function advanceTime(s,to){
     }
     s.time=to;
     for(const u of s.assets)if(u.order?.mode==='drive')positionDrive(s,u);
+    placeFlights(s);
     recordExploration(s);
 }
 function designBalance(base,...components){
@@ -64,16 +81,20 @@ function blueprintBalance(design){
     if(modularHull(base)){
         const fitted=tankFitting(design);
         keys.push(fitted.turret==='none'?'emptyMount':fitted.turret);
-        if(fitted.gun==='none')keys.push('noMainGun');
+        if(fitted.gun==='none'&&!roleMounts.includes(fitted.turret))keys.push('noMainGun');
     }
     return designBalance(base,...keys);
 }
 function workQuote(s,p,kind,design,routeKey){
     const spec=design?blueprintBalance(design):balance.work[kind==='industry'&&s.sites[p].industry?'industry2':kind];
-    const extra=kind==='roads'&&roadNetworkLevel(s,p)===1?balance.secondRoad:[];
+    const extra=kind==='roads'&&routeKey&&roadLevel(s,routeByKey.get(routeKey))===1?balance.secondRoad:[];
     const seconds=((design?.seconds??spec[0])+(extra[0]||0))*
         (kind==='infantry'&&Number(s.sites[p]?.barracks)>=2?balance.barracksTimeMultiplier:1);
-    return {seconds,price:stockRecord(spec.slice(1).map((n,i)=>n+(extra[i+1]||0)))};
+    const price=stockRecord(spec.slice(1).map((n,i)=>n+(extra[i+1]||0)));
+    // Units also take Food, Equipment and Recruits, set per unit type.
+    const [food=0,equipment=0,recruits=0]=balance.recruitment[design?.type??kind]||[];
+    price.food+=food;price.equipment+=equipment;price.recruits+=recruits;
+    return {seconds,price};
 }
 function workPrice(s,p,kind,design,routeKey){return workQuote(s,p,kind,design,routeKey).price}
 function researchPrice(key){return stockRecord(balance.research[key]?.slice(1)||[])}

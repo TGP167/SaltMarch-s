@@ -1,0 +1,197 @@
+[
+ [
+  "Standard Infantry",
+  3.75,
+  "ok"
+ ],
+ [
+  "Infantry · Compact SMG package",
+  4.29,
+  "ok"
+ ],
+ [
+  "Infantry · Support weapon package",
+  3.75,
+  "ok"
+ ],
+ [
+  "Infantry · Grenade kit",
+  3,
+  "ok"
+ ],
+ [
+  "Infantry · Light field pack",
+  3.75,
+  "ok"
+ ],
+ [
+  "Infantry · Protective gear",
+  3.75,
+  "ok"
+ ],
+ [
+  "Infantry · Engineer kit",
+  3.33,
+  "ok"
+ ],
+ [
+  "Light Tank Chassis (bare)",
+  1.63,
+  "ok"
+ ],
+ [
+  "Light tracked tank · Light turret, Standard gun",
+  2,
+  "ok"
+ ],
+ [
+  "Light tracked tank · Secondary gun, Appliqué armor, Upgraded engine",
+  2,
+  "ok"
+ ],
+ [
+  "Medium tracked tank · Medium turret, Standard gun",
+  1.66,
+  "ok"
+ ],
+ [
+  "Heavy tracked tank · Heavy turret, Heavy cannon",
+  1.32,
+  "ok"
+ ],
+ [
+  "Wheeled gun vehicle · Light turret, Standard gun",
+  1.57,
+  "ok"
+ ],
+ [
+  "Lynx Scout",
+  1.67,
+  "ok"
+ ],
+ [
+  "Lynx Scout · Light roof gun",
+  1.67,
+  "ok"
+ ],
+ [
+  "Marten Carrier",
+  1.18,
+  "ok"
+ ],
+ [
+  "Marten Carrier · Light roof gun",
+  1.18,
+  "ok"
+ ],
+ [
+  "Marten Carrier · Infantry-support turret",
+  1.18,
+  "ok"
+ ],
+ [
+  "Ridge towed artillery · Short-range field gun",
+  2.63,
+  "ok"
+ ],
+ [
+  "Ridge towed artillery · Medium-range howitzer",
+  2.76,
+  "ok"
+ ],
+ [
+  "Ridge towed artillery · Long-range howitzer",
+  2.22,
+  "ok"
+ ],
+ [
+  "Bracken wheeled chassis (bare)",
+  1.88,
+  "ok"
+ ],
+ [
+  "Bracken field gun",
+  1.92,
+  "ok"
+ ],
+ [
+  "Bracken howitzer",
+  2.12,
+  "ok"
+ ],
+ [
+  "Cairn tracked chassis (bare)",
+  1.61,
+  "ok"
+ ],
+ [
+  "Cairn field gun",
+  1.61,
+  "ok"
+ ],
+ [
+  "Cairn howitzer",
+  1.71,
+  "ok"
+ ],
+ [
+  "Cairn long-range howitzer",
+  1.84,
+  "ok"
+ ],
+ [
+  "Cairn Rocket Launcher",
+  1.61,
+  "ok"
+ ],
+ [
+  "Kestrel interceptor",
+  1.86,
+  "ok"
+ ],
+ [
+  "Kite jet interceptor",
+  1.88,
+  "ok"
+ ],
+ [
+  "Shrike tactical bomber",
+  1.61,
+  "ok"
+ ],
+ [
+  "Merlin jet bomber",
+  1.33,
+  "ok"
+ ],
+ [
+  "Albatross strategic bomber",
+  1.68,
+  "ok"
+ ],
+ [
+  "Condor jet strategic bomber",
+  1.78,
+  "ok"
+ ],
+ [
+  "Swift light transport",
+  2.12,
+  "ok"
+ ],
+ [
+  "Swallow jet transport",
+  2.04,
+  "ok"
+ ],
+ [
+  "Pelican heavy transport",
+  1.81,
+  "ok"
+ ],
+ [
+  "Stork jet heavy transport",
+  1.83,
+  "ok"
+ ]
+]

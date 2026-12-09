@@ -1,0 +1,29 @@
+newmtl k_shell
+Kd 0.7882 0.7529 0.6588
+
+newmtl k_frame
+Kd 0.3137 0.3294 0.2980
+
+newmtl k_shellLight
+Kd 0.8667 0.8353 0.7490
+
+newmtl k_duct
+Kd 0.3608 0.3765 0.3412
+
+newmtl k_fan
+Kd 0.1333 0.1451 0.1216
+
+newmtl k_signal
+Kd 0.7686 0.3490 0.1804
+
+newmtl k_blade
+Kd 0.5608 0.5412 0.4706
+
+newmtl k_shellDark
+Kd 0.6314 0.6000 0.4980
+
+newmtl k_glass
+Kd 0.2353 0.3569 0.3765
+
+newmtl k_gun
+Kd 0.2471 0.2588 0.2314

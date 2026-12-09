@@ -1,0 +1,31 @@
+newmtl k_hull
+Kd 0.8471 0.8235 0.7686
+
+newmtl k_glass
+Kd 0.1333 0.2000 0.2392
+
+newmtl k_hullDark
+Kd 0.6667 0.6431 0.5882
+
+newmtl k_dark
+Kd 0.2314 0.2431 0.2588
+
+newmtl k_void
+Kd 0.0784 0.0824 0.0863
+
+newmtl k_band
+Kd 0.7216 0.2902 0.1725
+
+newmtl k_metal
+Kd 0.4706 0.4824 0.4941
+
+newmtl k_glow
+Kd 1.0000 0.6039 0.4196
+Ke 1.0000 0.6039 0.4196
+
+newmtl k_glowHot
+Kd 1.0000 0.8863 0.8118
+Ke 1.0000 0.8863 0.8118
+
+newmtl k_hullLight
+Kd 0.9098 0.8902 0.8431

@@ -1,0 +1,141 @@
+<title>Corsair and Dominion</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono&display=swap">
+<style>
+/* Layout: one review column. Sheets keep their native pixels and scroll sideways inside their boards. Committed
+   dark look, like a light table for render sheets. Kestrel warm, Veyran violet. */
+:root{--bg:#18191c;--panel:#222429;--board:#232429;--ink:#e7e3da;--muted:#a3a097;--line:#34363c;
+--k:#e0a27e;--v:#a8c4e8;
+--display:"Chakra Petch",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1240px;margin:0 auto;display:grid;gap:48px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:.04em}
+h1{font-size:clamp(28px,4.6vw,44px);text-transform:uppercase}
+h2{font-size:20px;text-transform:uppercase;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h3{font-size:16px}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+p,li{color:var(--muted);max-width:78ch}p{margin:8px 0 0}
+a{color:var(--ink)}a:focus-visible{outline:2px solid var(--v);outline-offset:2px}
+.k{color:var(--k)}.v{color:var(--v)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+nav a{background:var(--panel);padding:6px 12px;border-radius:4px;text-decoration:none;font-weight:600;font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:18px;margin-top:16px}
+.side{background:var(--panel);border-radius:6px;padding:16px 20px;min-width:0;border-top:3px solid var(--c)}
+.side.kc{--c:var(--k)}.side.vy{--c:var(--v)}
+.side h3{color:var(--c)}
+.side dl{margin:10px 0 0;display:grid;gap:8px}
+.side dt{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.side dd{margin:0;color:var(--muted)}
+.refs{margin:10px 0 0;padding-left:18px}.refs li{margin-top:8px}
+.board{margin-top:14px;background:var(--board);border-radius:4px;padding:10px;overflow-x:auto}
+.board img{image-rendering:pixelated;display:block;max-width:none}
+.board.fit img{max-width:100%;height:auto}
+.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:14px;margin-top:14px}
+.clips figure{margin:0;background:var(--board);border-radius:4px;padding:8px;min-width:0}
+.clips video{width:100%;height:auto;display:block;image-rendering:pixelated}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.review{display:grid;gap:10px;margin-top:14px;counter-reset:q}
+.review div{background:var(--panel);border-radius:4px;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline}
+.review b{font:600 12px var(--mono);padding:2px 8px;border-radius:3px;white-space:nowrap}
+.yes{background:#2f4a33;color:#bfe3c2}.part{background:#4d4227;color:#f0d99b}
+.review p{margin:0;grid-column:2}
+.review h3{font-size:15px;grid-column:2}
+code{font:13px var(--mono);color:var(--ink)}
+</style>
+<main>
+<header>
+  <div class="eyebrow">Concept exploration · built on Star Wars design principles · nothing here is in the game</div>
+  <h1>Corsair and Dominion</h1>
+  <p>A fresh start for the air forces of the <span class="k">Kestrel Compact</span> and the <span class="v">Veyran Directorate</span>. I studied Rebel, Republic and Imperial military craft for why they read the way they do, then built two original faction architectures from those principles. Every image is a code-built faceted model drawn by the project's own renderer, with the game camera, light and cast shadows. Kestrel is always on the left.</p>
+  <nav aria-label="Sections"><a href="#study">Reference study</a><a href="#directions">Directions</a><a href="#gunships">A · Gunships</a><a href="#roster">B · Fleet</a><a href="#gameplay">C · Gameplay</a><a href="#review">Review</a><a href="#files">Files</a></nav>
+</header>
+
+<section id="study"><h2>Reference study</h2>
+<p>I viewed these through Wookieepedia's image API. The site blocks ordinary page fetches from scripts. Each entry gives the reference and the principle taken from it. None of them is copied.</p>
+<div class="two">
+<div class="side kc"><h3>Rebel and Republic lineage → Kestrel</h3><ul class="refs">
+<li><a href="https://starwars.fandom.com/wiki/T-65B_X-wing_starfighter">T-65B X-wing</a>: the fighter is built around big cylindrical engines, the wings carry engines and wingtip cannon, and a long nose sits ahead of a framed canopy.</li>
+<li><a href="https://starwars.fandom.com/wiki/BTL_Y-wing_starfighter">BTL Y-wing</a>: a bomber is a different structure, an exposed spine joining a cockpit to nacelles on a crossbar.</li>
+<li><a href="https://starwars.fandom.com/wiki/UT-60D_U-wing_starfighter/support_craft">UT-60D U-wing</a>: the troop compartment has huge side doors, with the engines held clear on forward-swept wings.</li>
+<li><a href="https://starwars.fandom.com/wiki/RZ-1_A-wing_interceptor">RZ-1 A-wing</a>: an interceptor is mostly engine, with canted fins.</li>
+<li><a href="https://starwars.fandom.com/wiki/A/SF-01_B-wing_starfighter">A/SF-01 B-wing</a>: one dominant structural element makes a heavy craft's outline unmistakable.</li>
+<li><a href="https://starwars.fandom.com/wiki/Low_Altitude_Assault_Transport/infantry">LAAT/i</a>: a gunship is a broad hunched troop body, a framed cockpit, ball turrets that see the ground and a wide stance.</li>
+<li><a href="https://starwars.fandom.com/wiki/Low_Altitude_Assault_Transport/carrier">LAAT/c</a>: a heavy carrier grips its vehicle with clamp arms, so the cargo becomes part of the silhouette.</li>
+</ul></div>
+<div class="side vy"><h3>Imperial lineage → Veyran</h3><ul class="refs">
+<li><a href="https://starwars.fandom.com/wiki/Imperial_I-class_Star_Destroyer">Imperial I-class Star Destroyer</a>: an arrowhead plan, a stepped command tower aft, and fine machinery over a pure shape.</li>
+<li><a href="https://starwars.fandom.com/wiki/TIE/IN_interceptor">TIE/IN interceptor</a>: large dark framed panels around a hard core, symmetric and in one colour.</li>
+<li><a href="https://starwars.fandom.com/wiki/Lambda-class_T-4a_shuttle">Lambda-class shuttle</a> and <a href="https://starwars.fandom.com/wiki/Sentinel-class_landing_craft">Sentinel-class landing craft</a>: tall folding panels around a plain troop body, where the panel angle changes the whole silhouette.</li>
+<li><a href="https://starwars.fandom.com/wiki/Gozanti-class_cruiser">Gozanti-class cruiser</a>: a hard flat hull above, with walkers clamped beneath.</li>
+</ul>
+<p>Also checked: the <a href="https://starwars.fandom.com/wiki/ARC-170_starfighter">ARC-170</a>, <a href="https://starwars.fandom.com/wiki/TIE/sa_bomber">TIE bomber</a>, <a href="https://starwars.fandom.com/wiki/Kom%27rk-class_fighter">Kom'rk</a>, <a href="https://starwars.fandom.com/wiki/Nu-class_attack_shuttle">Nu-class</a>, <a href="https://starwars.fandom.com/wiki/Hyena-class_bomber">Hyena</a> and <a href="https://starwars.fandom.com/wiki/Variable_Geometry_Self-Propelled_Battle_Droid,_Mark_I">Vulture droid</a> pages. They exist, but their images wouldn't load through the API.</p></div>
+</div>
+<p><b>Why the two lineages read differently.</b> Rebel and Republic craft are built around engines, with exposed machinery, worn off-white with coloured bands, and red bolts. Imperial craft are built around pure forms (wedges, framed panels, stepped towers), strictly symmetric, in grey and black, with green bolts. The two factions below use that contrast without copying either side.</p></section>
+
+<section id="directions"><h2>Two architectures</h2>
+<div class="two">
+<article class="side kc"><h3>Kestrel Compact · Corsair</h3><dl>
+<dt>Built around</dt><dd>Big cylindrical engines with a dark intake ring, a rust band, a metal collar and an orange-white exhaust. The wings, crossbars and pylons exist to carry them.</dd>
+<dt>Nose</dt><dd>A long beak with a framed glass canopy.</dd>
+<dt>Stern</dt><dd>Forked on every role: twin booms or twin fins.</dd>
+<dt>Weapons</dt><dd>Ball turrets with twin barrels hung where they can see the ground. Long cannon with flash-suppressor tips.</dd>
+<dt>Surface</dt><dd>Worn off-white with rust-orange bands. Exposed spines, and machinery greebles on humps and wing roots.</dd>
+<dt>Without colour</dt><dd>Cylinders, a beak and a fork.</dd>
+</dl></article>
+<article class="side vy"><h3>Veyran Directorate · Dominion</h3><dl>
+<dt>Built around</dt><dd>A faceted wedge: arrowhead plan, flat top, a layered top plate, a dark centre trench and blue-white stern slits.</dd>
+<dt>Stance</dt><dd>The signature: dark ribbed panels hang down and out from the flanks like legs, each with a repulsor strip on its lower edge. The panel angle gives each role its stance.</dd>
+<dt>Command</dt><dd>Stepped towers with a viewport slit on every step.</dd>
+<dt>Weapons</dt><dd>A ventral heavy twin turret and cannon at the panel tips. Green bolts.</dd>
+<dt>Surface</dt><dd>Cold grey, black panels and one deep-red mark.</dd>
+<dt>Without colour</dt><dd>A wedge standing on splayed panels.</dd>
+</dl></article>
+</div></section>
+
+<section id="gunships"><h2>A · Gunship comparison</h2>
+<p><span class="k">Kestrel</span>: a broad, hunched troop body with a framed beak cockpit. Forward-swept stub wings carry two big pivoting engines, ball turrets hang under each engine and under the chin, and twin booms form the forked stern. <span class="v">Veyran</span>: a broad wedge standing on four splayed panels, with a stepped tower aft, a ventral heavy twin turret, cannon at the front panel tips and a dorsal twin turret. Both are drawn at one scale with matching camera and light; the untextured rows show shape only.</p>
+<div class="board"><img src="previews/gunship-views.png" alt="Kestrel and Veyran gunships in three-quarter, top and side views, coloured and untextured"></div>
+<div class="board"><img src="previews/gunship-gameplay.png" alt="Both gunships hovering and firing at gameplay zoom over the map terrain"></div>
+<div class="clips">
+<figure><video src="previews/gunship-kestrel.webm" poster="previews/gunship-kestrel-frame.png" autoplay muted loop playsinline aria-label="Kestrel gunship hovering and firing red bolts from three ball turrets"></video><figcaption><span class="k">Kestrel</span>: rolling red fire from the chin and wing ball turrets. The ship bobs; its shadow stays on one spot.</figcaption></figure>
+<figure><video src="previews/gunship-veyran.webm" poster="previews/gunship-veyran-frame.png" autoplay muted loop playsinline aria-label="Veyran gunship hovering and firing green bolt volleys"></video><figcaption><span class="v">Veyran</span>: paired green volleys, the ventral heavy twin first, then the panel cannon.</figcaption></figure>
+</div></section>
+
+<section id="roster"><h2>B · Complete fleet comparison</h2>
+<p>These are the ten aircraft in <code>balance.aircraft</code>, under their in-game names, with early (propeller) and advanced (jet) variants. Each row shares one scale. The heavy transports carry real cargo by the game's weights: a medium tank weighs 3, so the Pelican (capacity 4) carries one and the Stork (capacity 6) carries two.</p>
+<div class="board"><img src="previews/air-lineup.png" alt="Lineup of all ten aircraft for both factions: coloured, untextured and at gameplay zoom"></div>
+<div class="board"><img src="previews/air-outlines.png" alt="Flat black top and side outlines for the gunship and all ten aircraft"></div>
+<div class="board"><img src="previews/air-world-scale.png" alt="Every airframe at true size in side view beside a trooper and a medium tank"></div>
+</section>
+
+<section id="gameplay"><h2>C · Gameplay fleet showcase</h2>
+<p>Both fleets on the same terrain, with the game camera at normal zoom and the on-map size each unit has today. Kestrel is to the west, Veyran to the east.</p>
+<div class="board fit"><img src="previews/fleets.png" alt="Both air fleets over the map at gameplay zoom, unlabelled" width="760" height="440"></div>
+<div class="board fit"><img src="previews/fleets-labelled.png" alt="Both air fleets over the map at gameplay zoom, labelled" width="760" height="440"></div>
+</section>
+
+<section id="review"><h2>Concept review, colours off</h2>
+<p>I checked the silhouettes untextured and revised them twice before the final renders. Veyran's interceptor, tactical bomber and light transport were all "a wedge on two flaps"; they became a wide-panel dart, a two-deck bomber and a finned transport. Veyran's heavy transport hid its tank under a solid deck, so I opened the bay.</p>
+<div class="review">
+<div><b class="yes">Yes</b><h3>Kestrel from Veyran by geometry alone?</h3><p>Cylinders, beaks and forks against wedges standing on splayed panels. The fleet scene reads without labels.</p></div>
+<div><b class="part">Mostly</b><h3>Role at gameplay zoom?</h3><p>Fighters are small. Tactical bombers are long (Kestrel) or two-deck (Veyran). The strategic bombers are a big wing and a big triangle. Transports show doors, ramps or fins, and the heavy transports show their tanks. The weakest pair is Kestrel's two interceptors, which differ mainly in sweep and engine position.</p></div>
+<div><b class="part">Mostly</b><h3>Recognisable top-down outline?</h3><p>Kestrel: a cross, a pi, a big wing and a gantry. Veyran: wide wings, arrowheads and an open frame, but the light transport's plan is plainer than its side view.</p></div>
+<div><b class="part">Mostly</b><h3>Distinctive side profile?</h3><p>Veyran: yes (towers, stacked decks, fins, legs). Kestrel: long and low, helped by the forked tails and hanging turrets, but the profile is its weaker view.</p></div>
+<div><b class="yes">Yes</b><h3>Independently conceived?</h3><p>Kestrel is built around engines and machinery; Veyran is built around pure form and a stance.</p></div>
+<div><b class="yes">Yes</b><h3>Believable machines?</h3><p>Every Kestrel engine has an intake and an exhaust, the turrets hang where they see the ground, and the cargo is clamped. The Veyran panels act as repulsor vanes and legs, which is the most invented element.</p></div>
+<div><b class="part">Mostly</b><h3>Original rather than copied?</h3><p>The two closest to their sources are the Kestrel interceptor, which reads strongly as a Rebel-style fighter, and the Veyran strategic bombers, which use the Star Destroyer's triangle-and-tower directly. Those are the first to push further if they feel too close.</p></div>
+</div>
+<p>Still to do: surface detail is a first pass (greebles and bands, but no panel lines or weathering yet), Kestrel's two fighter variants need stronger differences, and nothing pulses or spins beyond the firing clips.</p>
+</section>
+
+<section id="files"><h2>Files</h2>
+<p>Everything is in <code>concept-art/air-saga/</code>:</p>
+<ul>
+<li><code>aircraft.js</code>: the editable model source, with every aircraft as a function and the palettes as material tokens.</li>
+<li><code>render-air.cjs</code>: rebuilds every image and clip.</li>
+<li><code>AIR_SAGA.md</code>: the study, the directions and the review.</li>
+<li><code>blender/</code>: an <code>.obj</code> file for each model.</li>
+</ul>
+<p>The live game's assets, roster definitions and behaviour are unchanged.</p>
+</section>
+</main>

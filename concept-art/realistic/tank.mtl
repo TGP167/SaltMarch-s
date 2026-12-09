@@ -1,0 +1,37 @@
+newmtl armorDark
+Kd 0.4275 0.4078 0.3725
+
+newmtl armorLight
+Kd 0.6314 0.6078 0.5569
+
+newmtl armor
+Kd 0.5412 0.5176 0.4745
+
+newmtl recess
+Kd 0.2039 0.1961 0.1843
+
+newmtl seam
+Kd 0.2902 0.2784 0.2549
+
+newmtl wear
+Kd 0.7255 0.7020 0.6471
+
+newmtl glow
+Kd 0.8510 0.5882 0.2471
+Ke 0.8510 0.5882 0.2471
+
+newmtl stripe
+Kd 0.5569 0.2902 0.2353
+
+newmtl void
+Kd 0.1137 0.1098 0.1059
+
+newmtl glowHot
+Kd 0.9490 0.7451 0.4157
+Ke 0.9490 0.7451 0.4157
+
+newmtl gun
+Kd 0.3490 0.3373 0.3098
+
+newmtl metal
+Kd 0.4627 0.4471 0.4157

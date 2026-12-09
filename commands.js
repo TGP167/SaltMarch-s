@@ -27,17 +27,26 @@ function openManagement(title){
     const d=el('commandWindow');
     d.classList.add('management-window');
     setText(el('commandTitle'),title);
-    if(!d.open)d.showModal();
+    el('infoWindow').close();
+    if(!d.open)d.show();
     el('commandClose').onclick=()=>d.close();
 }
+// The command and info windows are non-modal (the map stays live behind them), so Escape closes them by hand,
+// after any move or road pick in progress has had its own Escape.
+document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog:modal')||moveOrder()||roadPick)return;
+    const open=['commandWindow','infoWindow'].map(id=>document.getElementById(id)).find(d=>d?.open);
+    if(open){e.preventDefault();open.close()}
+});
 function commandWindow(title,fill){
     const body=el('infoBody'),dialog=el('infoWindow');
     dialog.enemyId=null;
     dialog.provinceId=null;
     setText(el('infoTitle'),title);
-    body.replaceChildren();
+    body.replaceChildren();delete body.dataset.shown;
     fill(body);
-    dialog.showModal();
+    el('commandWindow').close();
+    dialog.show();
     el('infoClose').onclick=()=>dialog.close();
 }
 function makeNode(tag,className='',text=''){
@@ -73,85 +82,121 @@ function handleTabKeys(list){
     });
 }
 const buildingDescriptions={
-    roads:'Each level adds '+(balance.roadBonus*100)+'% travel speed on road portions within this province.',
+    roads:'Build one road at a time to a neighbouring province: a road gives road speed, and improving it adds '+(balance.roadBonus*100)+'% on that road.',
     barracks:'Trains infantry and custom infantry classes.',
     factory:'Produces saved tank, scout and troop carrier classes.',
     works:'Produces towed and self-propelled artillery.',
-    airfield:'Produces fighters and transport helicopters.',
+    armory:'Produces '+perDay(balance.armory)+' Equipment per game day while it operates: built, held, and not under attack.',
+    airfield:'Bases, produces and loads aircraft: interceptors, bombers and transports.',
     dock:'Produces corvettes and submarines.'
 };
 function workBlock(i,k,design,target){
-    const site=state.sites[i],known=state.labs[0].known;
+    const site=state.sites[i];
     if(state.result)return 'Campaign ended.';
     if(state.owners[i]!==0)return 'Requires Tidewatch control.';
     if(site.job)return 'Already working: '+workName(site.job)+'.';
     if(state.fights.some(f=>f.province===i))return 'Work suspended during combat.';
     if(k==='roads'){
-        const lock=roadProjectBlock(state,i);
-        if(lock)return lock;
+        const lock=target?roadBlock(state,i,target):roadProjectBlock(state,i);
+        if(lock||!target)return lock; // without a chosen connection, only whether one can be chosen
     }
     if(k==='industry'&&industryLevel(state,i)>=balance.maxIndustryUpgrades)return 'Local industry is at maximum level.';
     const upgrade=facilityUpgrades[k];
     if(upgrade&&Number(site[upgrade.base]||0)!==1)
         return site[upgrade.base]?'Already at level 2.':'Requires '+facilityNames[upgrade.base]+' level 1.';
     if(k in facilityNames&&site[k])return 'Already built.';
+    // A light-hull launcher is tracked artillery without the Cairn hull: its own class decides what it needs.
+    if(craft[k]&&!baseUnlocked(state.labs[0],k))return 'Requires '+projects[hullResearch[k]??k][0]+' research.';
     if(unitFacility(k)==='factory'&&!design)return 'Save a vehicle class in Unit Classes.';
     if(design&&Number(site[design.facility]||0)<design.level)return 'Requires '+facilityNames[design.facility]+' level '+design.level+'.';
-    if(craft[k]&&!known.includes(k))return 'Requires '+projects[k][0]+' research.';
     return canWork(state,i,k,0,design,target)?shortageText(state,0,workPrice(state,i,k,design,target)):'Required facility unavailable.';
 }
 function roadSummary(i){
-    const roads=provinceRoads[i],level=roadNetworkLevel(state,i);
-    return 'Road network · Level '+level+' · '+roads.length+' roads';
+    return 'Roads built · '+roadTargets(i).filter(r=>roadLevel(state,r)).length+' of '+roadTargets(i).length+' connections';
 }
 function workDescription(i,k,design){
     const site=state.sites[i],upgrade=facilityUpgrades[k];
     if(upgrade){
         const current=Number(site[upgrade.base]||0);
-        const benefit=k==='barracks2'?' · Standard infantry '+balance.work.infantry[0]+'s → '+
-            Number((balance.work.infantry[0]*balance.barracksTimeMultiplier).toFixed(1))+'s':'';
+        const benefit=k==='barracks2'?' · Standard infantry '+duration(balance.work.infantry[0]*1000)+' → '+
+            duration(balance.work.infantry[0]*balance.barracksTimeMultiplier*1000):'';
         return 'Level '+current+(current<2?' → 2':'')+' · '+upgrade.benefit+benefit+(current<2?' · Requires '+facilityNames[upgrade.base]+' level 1':'');
     }
     if(k in facilityNames)return 'Level '+Number(site[k]||0)+(!site[k]?' → 1':'')+' · '+buildingDescriptions[k];
+    if(balance.aircraft[k])return airDescription(k)+' · '+craft[k][2]+' HP';
     const spec=design||unitStats[k];
     const values=craft[k];
     if(spec)return [design&&mobileArtillery(k)&&fittingNames[savedGun(design)],spec.maxHp+' HP',spec.attack+' attack',spec.range&&'Range '+spec.range,
-        spec.fireInterval&&'Volley '+spec.fireInterval/1000+'s',spec.defense&&'Defense +'+spec.defense,
+        spec.fireInterval&&'Volley every '+duration(spec.fireInterval),spec.defense&&'Defense +'+spec.defense,
         spec.speed&&'Pace '+spec.speed+'×',spec.support&&'+'+spec.support+' vs infantry'].filter(Boolean).join(' · ');
     return values?values[2]+' HP · '+values[3]+' attack · Range '+missionRadius({type:k}):'';
 }
+// Production is a grid of unit pictures, three rows deep: pressing a picture produces that unit; its "i" button opens
+// a card with the stats, time, price and anything blocking it.
 function addWorkRow(view,panel,k,design=null){
-    const row=makeNode('article','work-row'),art=makeNode('div','work-art'),details=makeNode('div','work-details');
-    const name=makeNode('h3','',design?.name||craft[k]?.[0]||'Infantry');
+    const grid=panel.querySelector(':scope>.work-grid')||panel.appendChild(makeNode('div','work-grid'));
+    const row=makeNode('article','work-row work-card'),art=makeNode('div','work-art'),details=makeNode('div','work-details work-action');
+    const label=design?.name||craft[k]?.[0]||'Infantry',name=makeNode('h3','',label);
     const vehicle=design&&unitFacility(k,design)==='factory';
     const stats=vehicle?makeNode('div','class-metrics work-vehicle-stats'):makeNode('p','subtle');
     if(vehicle)renderCombatStats(stats,design);
-    const act=makeNode('div','work-action');
     const controls=makeNode('div','work-action-line'),time=makeNode('output');
     const reason=makeNode('div','subtle work-lock'),price=makeNode('div','work-price');
-    const trigger=button(controls,'work-'+k+'-'+view.rows++,'Produce',()=>{
+    const trigger=button(row,'work-'+k+'-'+view.rows++,'',()=>{
         if(workBlock(view.i,k,design)||!startWork(state,view.i,k,0,design))return;
         setText(view.feedback,workName(state.sites[view.i].job)+' started.');
         render();
     });
-    art.append(imageFor(design?{...design,side:0}:{type:k,side:0}));
-    details.append(name,stats);
-    controls.prepend(time);
-    act.append(controls,price,reason);
-    row.append(art,details,act);
-    panel.append(row);
-    trigger.setAttribute('aria-label','Produce '+name.textContent);
+    trigger.classList.add('work-pick');
+    art.append(fittedImage(design?{...design,side:0}:{type:k,side:0}));
+    trigger.append(art);
+    const info=makeNode('button','work-info','i');
+    info.type='button';info.setAttribute('aria-label','Details');info.title='Details: '+label;info.setAttribute('aria-expanded','false');
+    info.onclick=e=>{e.stopPropagation();toggleWorkInfo(row,info,details)};
+    controls.append(time,price);
+    details.append(makeNode('strong','',label),stats,controls,reason);
+    row.append(name,info,details);
+    grid.append(row);
+    trigger.setAttribute('aria-label','Produce '+label);
     view.update.push(()=>{
+        // Only researched units are offered.
+        row.hidden=!!(craft[k]&&!baseUnlocked(state.labs[0],k))||row.hidden&&!!design;
         if(!vehicle)setText(stats,workDescription(view.i,k,design));
         const quote=workQuote(state,view.i,k,design);
-        setText(time,Number(quote.seconds.toFixed(1))+'s');
+        setText(time,duration(quote.seconds*1000));
         showPrice(price,quote.price);
         const lock=workBlock(view.i,k,design);
         setText(reason,lock);reason.hidden=!lock;
         setAttr(trigger,'aria-disabled',!!lock);
+        setAttr(trigger,'title',lock||label+' · '+duration(quote.seconds*1000));
     });
     return row;
 }
+// The details card floats beside the picture. While open it is lifted onto the page so the scrolling side panel
+// does not clip it, and it goes back into its card when closed.
+function closeWorkInfo(except){
+    for(const row of document.querySelectorAll('.work-card.show-info'))if(row!==except){
+        row.classList.remove('show-info');row.querySelector('.work-info').setAttribute('aria-expanded','false');
+        const details=row.workDetails;details.classList.remove('floating');row.append(details);
+    }
+}
+function toggleWorkInfo(row,info,details){
+    closeWorkInfo(row);
+    if(row.classList.contains('show-info'))return closeWorkInfo();
+    row.classList.add('show-info');info.setAttribute('aria-expanded','true');
+    row.workDetails=details;details.classList.add('floating');document.body.append(details);
+    placeWorkInfo(row,details);
+}
+function placeWorkInfo(row,details){
+    const box=row.getBoundingClientRect(),width=Math.min(280,innerWidth-16);
+    details.style.width=width+'px';
+    details.style.left=(box.left-width-8>=8?box.left-width-8:Math.min(box.right+8,innerWidth-width-8))+'px';
+    details.style.top=Math.max(8,Math.min(box.top,innerHeight-details.offsetHeight-8))+'px';
+}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.work-details,.work-info'))closeWorkInfo()});
+document.getElementById('commandWindow').addEventListener('close',()=>closeWorkInfo());
+// An open card follows its picture when the panel or grid scrolls.
+document.addEventListener('scroll',()=>{for(const row of document.querySelectorAll('.work-card.show-info'))placeWorkInfo(row,row.workDetails)},true);
 function constructionArt(p,key,level){
     if(key==='industry')return industryGalleryArt(balance.provinces[p][1],p,level);
     if(key==='roads'){
@@ -175,51 +220,71 @@ function addConstructionGallery(view,panel){
     const gallery=makeNode('div','construction-gallery'),detail=makeNode('article','construction-detail');
     const title=makeNode('h3'),models=makeNode('div','construction-models'),benefit=makeNode('p','construction-benefit');
     const price=makeNode('div','work-price'),time=makeNode('output'),reason=makeNode('p','work-lock subtle');
-    const action=button(detail,'buildSelected','Build',()=>{
+    const startSelected=()=>{
         const {kind}=selectedJob();
+        if(kind==='roads'){if(!workBlock(p,kind)){closeWorkInfo();beginRoadPick(p)}return}
         if(!workBlock(p,kind)&&startWork(state,p,kind,0)){
             setText(view.feedback,workName(site.job)+' started.');
             render();
         }
-    });
-    const cards=new Map();
+    };
+    const action=button(detail,'buildSelected','Build',startSelected);
+    detail.classList.add('work-details');
+    const cards=new Map(),categories=makeNode('nav','construction-categories'),groups=[];
+    categories.setAttribute('aria-label','Building categories');
     function group(label,keys){
         if(!keys.length)return;
         const section=makeNode('section','construction-group'),row=makeNode('div','construction-cards');
-        section.append(makeNode('h3','',label),row);gallery.append(section);
+        section.setAttribute('aria-label',label);
+        section.append(row);gallery.append(section);
+        const tab=makeNode('button','construction-category',label);
+        tab.onclick=()=>{if(!keys.includes(view.building))view.building=keys[0];refreshCommandWindow()};
+        categories.append(tab);groups.push({section,tab,keys});
         for(const key of keys){
-            const card=makeNode('button','construction-card'),art=makeNode('span','construction-art');
+            // Same card as production: the picture starts the work, the "i" opens the details with the Build button.
+            const card=makeNode('article','construction-card work-card'),pick=makeNode('button','construction-pick work-pick'),art=makeNode('span','construction-art');
             const name=key==='roads'?'Road Network':key==='industry'?industryNames[resource]:facilityNames[key];
-            const status=makeNode('span','subtle');
+            const status=makeNode('span','subtle'),info=makeNode('button','work-info','i');
             card.dataset.construction=key;
-            card.append(art,makeNode('strong','',name),status);
-            card.onclick=()=>{view.building=key;refreshCommandWindow()};
-            row.append(card);cards.set(key,{card,art,name,status,last:-1});
+            pick.type=info.type='button';
+            pick.setAttribute('aria-label',(key==='roads'?'Upgrade Road':'Build '+name));
+            info.setAttribute('aria-label','Details');info.title='Details: '+name;info.setAttribute('aria-expanded','false');
+            pick.append(art);
+            card.append(pick,makeNode('strong','',name),status,info);
+            pick.onclick=()=>{closeWorkInfo();view.building=key;refreshCommandWindow();startSelected()};
+            info.onclick=e=>{e.stopPropagation();view.building=key;refreshCommandWindow();toggleWorkInfo(card,info,detail)};
+            row.append(card);cards.set(key,{card,pick,art,name,status,last:-1});
         }
     }
     group('Infrastructure',jobRules.roads?['roads']:[]);
-    group('Local Industry',jobRules.industry?['industry']:[]);
+    group('Local Industry',jobRules.industry&&resource?['industry']:[]);
     group('Military Buildings',Object.keys(facilityNames).filter(key=>cityNames[p]&&jobRules[key]&&
         campaignAllows(key)&&(key!=='dock'||seaports.includes(p))));
     if(!cards.size){panel.append(makeNode('p','subtle','No construction is available.'));return}
     view.building=cards.has('industry')?'industry':cards.keys().next().value;
-    const levelFor=key=>key==='roads'?roadNetworkLevel(state,p):key==='industry'?industryLevel(state,p):Number(site[key]||0);
+    const levelFor=key=>key==='roads'?0:key==='industry'?industryLevel(state,p):Number(site[key]||0);
+    const maxLevel=key=>key==='roads'?balance.maxRoadLevel:key==='industry'?balance.maxIndustryUpgrades:facilityUpgrades[key+'2']?2:1;
+    const jobFor=key=>key in facilityNames&&levelFor(key)===1&&maxLevel(key)===2?key+'2':key;
     function selectedJob(){
-        const key=view.building,level=levelFor(key);
-        const max=key==='roads'?balance.maxRoadLevel:key==='industry'?balance.maxIndustryUpgrades:facilityUpgrades[key+'2']?2:1;
-        const kind=key in facilityNames&&level===1&&max===2?key+'2':key;
-        return {key,kind,level,max};
+        const key=view.building;
+        return {key,kind:jobFor(key),level:levelFor(key),max:maxLevel(key)};
     }
     const costs=makeNode('div','construction-cost');
     costs.append(time,price);
     detail.prepend(title,models,benefit,costs,reason);
-    panel.append(gallery,detail);
+    panel.append(categories,gallery);
+    cards.values().next().value.card.append(detail);
     let lastDiagram='';
     view.update.push(()=>{
+        for(const {section,tab,keys} of groups){
+            const active=keys.includes(view.building);
+            section.hidden=!active;setAttr(tab,'aria-pressed',active);
+        }
         for(const [key,entry] of cards){
             const level=levelFor(key),shown=key==='industry'?level+1:level;
-            setAttr(entry.card,'aria-pressed',key===view.building);
-            setText(entry.status,shown?'Level '+shown:key==='roads'?'Unimproved':'Available to build');
+            setAttr(entry.pick,'aria-disabled',!!(levelFor(key)>=maxLevel(key)||workBlock(p,jobFor(key))));
+            setText(entry.status,key==='roads'?roadTargets(p).filter(r=>roadLevel(state,r)).length+' of '+roadTargets(p).length+' roads built':
+                shown?'Level '+shown:'Available to build');
             if(level!==entry.last){entry.art.innerHTML=constructionArt(p,key,level);entry.last=level}
         }
         const {key,kind,level,max}=selectedJob(),name=cards.get(key).name;
@@ -239,21 +304,18 @@ function addConstructionGallery(view,panel){
         if(key==='industry'){
             const output=provinceYield(state,p)[2],base=balance.provinces[p][2];
             const next=Math.round(base*(1+balance.industryBonus*(level+1)));
-            setText(benefit,resourceNames[resource]+' +'+output+'/min'+(finished?'':' → +'+next+'/min'));
+            setText(benefit,resourceNames[resource]+' '+rateText(output)+(finished?'':' → '+rateText(next)));
         }else if(key==='roads'){
-            const upgraded=provinceRoads[p].filter(route=>roadPieces.get(route).some(piece=>piece.province===p&&
-                roadPieceLevel(state,route,piece)<level+1)).length;
-            setText(benefit,finished?'Road portions here travel 30% faster.':
-                upgraded+' roads improve inside this province · Local speed +'+Math.round(level*balance.roadBonus*100)+
-                '% → +'+Math.round((level+1)*balance.roadBonus*100)+'%');
+            setText(benefit,'Choose a neighbouring province on the map. A new road follows the unit path between them at road speed; improving a road adds '+
+                Math.round(balance.roadBonus*100)+'% travel speed on that road only.');
         }else setText(benefit,facilityUpgrades[kind]?workDescription(p,kind):buildingDescriptions[key]||'');
         const lock=finished?'Maximum level reached.':workBlock(p,kind);
         const quote=workQuote(state,p,kind);
-        setText(time,Number(quote.seconds.toFixed(1))+'s construction');
+        setText(time,duration(quote.seconds*1000)+' construction');
         showPrice(price,quote.price);
         costs.hidden=finished;
         setText(reason,lock);reason.hidden=!lock;
-        const label=verb+' '+(facilityUpgrades[kind]?.label||name);
+        const label=key==='roads'?'Upgrade Road':verb+' '+(facilityUpgrades[kind]?.label||name);
         setText(action,label);
         action.hidden=finished;
         setAttr(action,'aria-disabled',!!lock);
@@ -358,6 +420,7 @@ function makeManagement(i){
     return view;
 }
 function selectManagement(view,key){
+    closeWorkInfo();
     view.active=key;
     el('commandWindow').classList.toggle('construction-window',key==='build');
     if(key!=='build')view.lastProduction=key;
@@ -367,11 +430,11 @@ function refreshCommandWindow(){
     if(!management||management.state!==state)return;
     const view=management,site=state.sites[view.i];
     if(state.owners[view.i]!==0){el('commandWindow').close();return}
-    const [,resource,output]=provinceYield(state,view.i);
+    const [tax,resource]=provinceYield(state,view.i),income=provinceIncomeText(state,view.i);
     const specialty=el('commandSpecialty');
-    if(specialty.dataset.output!==resource+'/'+output){
-        specialty.dataset.output=resource+'/'+output;
-        specialty.replaceChildren(resourceIcon(resource),resourceNames[resource]+' +'+output+'/min');
+    if(specialty.dataset.output!==income){
+        specialty.dataset.output=income;
+        specialty.replaceChildren(...(resource||tax?[resourceIcon(resource||'money')]:[]),income);
     }
     for(const [key,{tab}] of view.pages)tab.hidden=key!=='build'&&!site[key];
     if(view.pages.get(view.active).tab.hidden)selectManagement(view,'build');
@@ -383,9 +446,16 @@ function visibleProvinceSite(i,vision){
 }
 function updateProvinceInfo(i,vision){
     const site=visibleProvinceSite(i,vision);
-    setText(el('infoBody'),[sideName(state.owners[i]),terrain[i],cityNames[i]||'Rural province',roadSummary(i),
+    const summary=[sideName(state.owners[i]),terrain[i],cityNames[i]||'Rural province',roadSummary(i),
         ...Object.keys(facilityNames).filter(k=>site?.[k]).map(k=>facilityNames[k]),
-        site?site.job?workName(site.job):'Idle':'Military activity unknown'].join(' · '));
+        site?site.job?workName(site.job):'Idle':'Military activity unknown'].join(' · ');
+    // Your own province's output lives here rather than above the Build and Produce grids.
+    const income=state.owners[i]===0?provinceIncomeText(state,i):'',body=el('infoBody'),key=summary+'|'+income;
+    if(body.dataset.shown===key)return;
+    body.dataset.shown=key;
+    const [tax,resource]=provinceYield(state,i),line=makeNode('p','province-income');
+    if(income)line.append(...(resource||tax?[resourceIcon(resource||'money')]:[]),income);
+    body.replaceChildren(makeNode('p','',summary),...(income?[line]:[]));
 }
 function provinceMenu(i,mode,preferred){
     if(mode==='Info'){
@@ -400,7 +470,13 @@ function provinceMenu(i,mode,preferred){
     selectManagement(management,mode==='Produce'&&production?production:'build');
     refreshCommandWindow();
     openManagement(provinceTitle(i));
+    el('selectionPanel').scrollTop=management.scrolls?.[management.active]??0;
 }
+// The management window docks in the selection panel, which does the scrolling: remember where each facility's list
+// was left so reopening it returns there.
+document.getElementById('selectionPanel').addEventListener('scroll',()=>{
+    if(management&&el('commandWindow').open)(management.scrolls??={})[management.active]=el('selectionPanel').scrollTop;
+});
 function syncButtons(container,next){
     const previous=new Map([...container.children].map(b=>[b.id,b]));
     const buttons=[...next.children];
@@ -437,7 +513,33 @@ function workProgress(job){
 }
 function imageFor(unit){
     const img=document.createElement('img');
+    if(balance.aircraft[unit.type])unit={...unit,previewZoom:aircraftPreviewZoom(unit.type)};
     img.alt='';img.src=modelImage(unit,.58,0);
+    return img;
+}
+// Picture cards show the whole model: the render is cropped to its visible pixels so it fills the box unclipped.
+const fittedImages=new Map();
+function fittedSrc(src,done){
+    if(fittedImages.has(src))return done(fittedImages.get(src));
+    const raw=new Image();
+    raw.onload=()=>{
+        const c=document.createElement('canvas'),w=c.width=raw.width,h=c.height=raw.height,ctx=c.getContext('2d');
+        ctx.drawImage(raw,0,0);
+        const data=ctx.getImageData(0,0,w,h).data;
+        let l=w,r=0,t=h,b=0;
+        for(let i=3;i<data.length;i+=4)if(data[i]){const x=(i>>2)%w,y=(i>>2)/w|0;l=Math.min(l,x);r=Math.max(r,x+1);t=Math.min(t,y);b=Math.max(b,y+1)}
+        if(r<=l){fittedImages.set(src,src);return done(src)}
+        const pad=2,out=document.createElement('canvas');
+        out.width=r-l+pad*2;out.height=b-t+pad*2;
+        out.getContext('2d').drawImage(c,l,t,r-l,b-t,pad,pad,r-l,b-t);
+        fittedImages.set(src,out.toDataURL());done(fittedImages.get(src));
+    };
+    raw.src=src;
+}
+function fittedImage(unit){
+    const img=document.createElement('img'),src=modelImage(unit,.58,0);
+    img.alt='';img.dataset.model=src;
+    fittedSrc(src,fitted=>{img.src=fitted});
     return img;
 }
 function workArt(job,p){
@@ -456,10 +558,31 @@ function armyInfo(u,asset){
     });
     if(formation.side)el('infoWindow').enemyId=formation.id;
 }
+// The build and info views live inside the selection panel: a new selection carries the open view over
+// (Build/Produce for another owned province, Info for another province or formation) or returns to the summary.
+let panelTarget;
+function followSelection(u,asset,group,visible){
+    const key=visible?group.length?'group':u?.id||asset?.id||'p'+inspected:'';
+    if(key===panelTarget)return;
+    panelTarget=key;
+    const command=el('commandWindow'),info=el('infoWindow'),place=visible&&!group.length&&!u&&!asset;
+    if(command.open){
+        const active=management.active;
+        if(place&&state.owners[inspected]===0)provinceMenu(inspected,active==='build'?'Build':'Produce',active);
+        else command.close();
+    }
+    if(info.open){
+        const unit=!group.length&&(u||asset);
+        if(place&&info.provinceId!=null)provinceMenu(inspected,'Info');
+        else if(unit&&info.provinceId==null&&(!unit.side||visionFor(state,0).visible.has(unit.id)))armyInfo(u,asset);
+        else info.close();
+    }
+}
 function syncSelectionCommands(u,asset,group){
     const tools=document.createDocumentFragment(),next=document.createDocumentFragment();
     const visible=(u||asset||group.length||inspected!==null)&&!state.result;
     el('selectionPanel').hidden=!visible;
+    followSelection(u,asset,group,visible);
     if(visible){
         if(group.length){
             const move=button(next,'cmdmove','Move',()=>{clearMovePreview();groundMode='move';notice='';render()});
@@ -481,7 +604,7 @@ function syncSelectionCommands(u,asset,group){
                 b.setAttribute('aria-pressed',String(groundMode===m));
             }
             const split=button(next,'cmdSplit','Split',()=>splitDialog(u));
-            split.disabled=!!(u.side||r||movementLocked(u)||roster(u).length<2||u.hp<2);
+            split.disabled=!!(u.side||r&&!r.held||movementLocked(u)||roster(u).length<2||u.hp<2);
             split.title=split.disabled?'Requires a stationary friendly stack with at least 2 HP.':'';
             if(r&&!u.side&&!movementLocked(u)&&!r.held)button(next,'cmdStop','Stop',()=>{
                 holdPosition(state,u);clearMovePreview();groundMode=null;notice='Holding position.';render();
@@ -514,11 +637,11 @@ function roadLabel(a,b){
     return names[a]+'–'+names[b]+' road';
 }
 function armyActivity(unit,order){
-    if(!order)return 'Ready at '+names[unit.pos];
+    if(!order)return 'Ready at '+provinceTitle(unit.pos);
     if(order.held)return 'Holding on the '+roadLabel(unit.pos,order.to);
     const end=unit.trip?.at(-1)||{a:unit.pos,b:order.to,g:order.goal??Number(!order.returning)};
-    const destination=unit.onward?.length?names[unit.onward.at(-1)]:
-        end.g===0?names[end.a]:end.g===1?names[end.b]:'a waypoint on the '+roadLabel(end.a,end.b);
+    const destination=unit.onward?.length?provinceTitle(unit.onward.at(-1)):
+        end.g===0?provinceTitle(end.a):end.g===1?provinceTitle(end.b):'a waypoint on the '+roadLabel(end.a,end.b);
     let eta=order.end-state.time;
     for(const leg of unit.trip||[]){
         const route=routeBetween(leg.a,leg.b);
@@ -536,10 +659,13 @@ function combatActivity(u){
     return 'Engaged with '+enemies.join(', ')+' · '+fight.label;
 }
 function assetActivity(asset){
+    if(isAircraft(asset))return airActivity(state,asset);
     const order=asset.order;
     if(!order){
         const position=asset.edge?'Holding on the '+roadLabel(asset.pos,asset.edge.to):'';
-        return [position,artilleryType(asset.type)?'Automatic bombardment ready':''].filter(Boolean).join(' · ')||'Ready';
+        const fire=!artilleryType(asset.type)?'':asset.bombard?'Bombarding near '+placeName(provinceAt(asset.bombard)):
+            asset.holdFire?'Holding fire':'Automatic bombardment ready';
+        return [position,fire].filter(Boolean).join(' · ')||'Ready';
     }
     const speed=craft[asset.type][4];
     if(order.mode==='drive'){
@@ -569,6 +695,7 @@ function assetActivity(asset){
 function typeLabel(part){
     if(part.className||part.name&&craft[part.type])return part.className||part.name;
     if(craft[part.type])return craft[part.type][0];
+    if(part.type==='tank'&&part.turret==='mineFlail')return 'Mine-clearing Vehicle';
     if(part.type==='tank')return ({heavy:'Heavy',medium:'Medium',wheeled:'Wheeled'}[part.base]||'Light')+' Tank';
     return part.gun==='smg'?'SMG Infantry':part.kit==='grenades'?'Grenade Infantry':'Infantry';
 }
@@ -639,12 +766,11 @@ function updateSelection(u,asset,vision,group){
     progress.hidden=!site?.job;
     if(place){
         setText(el('territory'),sideName(side)+' · '+terrain[inspected]);
-        const [tax,material,yieldRate]=provinceYield(state,inspected);
-        const output=el('provinceEconomy'),text=(side?'Capture gain · ':'')+resourceNames[material]+
-            ' +'+yieldRate+'/min · Taxes +'+tax+'/min';
+        const material=balance.provinces[inspected][1];
+        const output=el('provinceEconomy'),text=(side?'Capture gain · ':'')+provinceIncomeText(state,inspected);
         if(output.dataset.output!==text){
             output.dataset.output=text;
-            output.replaceChildren(resourceIcon(material,32),text);
+            output.replaceChildren(resourceIcon(material||(balance.provinces[inspected][0]?'money':'recruits'),32),text);
         }
         setText(el('roadLevel'),roadSummary(inspected));
         const built=Object.keys(facilityNames).filter(k=>site?.[k]),strip=el('facilityStrip');
@@ -676,8 +802,9 @@ function updateSelection(u,asset,vision,group){
         const interval=asset&&!asset.roster&&(vehicleWeapon(asset)?.interval??(artillery?gunInterval(asset):null));
         const aptitude=asset?[
             craft[asset.type][1]==='airfield'?'Flight radius '+missionRadius(asset):'',
-            interval?'Support fire every '+interval/1000+'s':'',
-            asset.cargo?'Carrying '+combatName(asset.cargo):''
+            interval?'Support fire every '+duration(interval):'',
+            asset.cargo?'Carrying '+combatName(asset.cargo):'',
+            asset.airCargo?.length?'Carrying '+asset.airCargo.map(v=>v.name||craft[v.type][0]).join(', '):''
         ].filter(Boolean).join(' · '):'';
         const condition=penalty?'Artillery attack −'+penalty+'% at close range'+
             (asset?' · Bombardment suspended':''):aptitude;

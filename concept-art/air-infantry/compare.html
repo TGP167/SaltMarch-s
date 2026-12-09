@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Air and Infantry Comparison</title>
+<!-- Development-only. Not linked from the game. Loads the game's own model code, so every image is exactly what the
+     map, research cards and Unit Classes draw. The armoured light tank is the quality reference. -->
+<style>
+:root{--bg:#20251f;--panel:#2b3229;--ink:#e4e2d4;--dim:#a8a996;--line:#454d42;--ground:#6f7558}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:8px 0 4px}h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+p{color:var(--dim);margin:4px 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px;text-align:center}
+figcaption{font-size:12px;color:var(--dim);max-width:260px}
+canvas{display:block;image-rendering:pixelated;margin:0 auto;background:var(--ground)}
+</style></head><body><main>
+<h1>Infantry and aircraft beside the reference tank</h1>
+<p>Game camera (heading .58), game lighting, one shared scale. "Gameplay" is the size the map draws at default zoom; "close-up" is the raw raster.</p>
+<div id="out"></div>
+</main>
+<script src="../../balance.js"></script><script src="../../economy.js"></script><script src="../../campaign.js"></script>
+<script src="../../armour-models.js"></script><script src="../../vehicle-models.js"></script><script src="../../relief-art.js"></script>
+
+<script src="../../infantry-models.js"></script><script src="../../aircraft-models.js"></script><script src="../../models.js"></script><script src="../../doctrine.js"></script><script src="../../theatre.js"></script>
+<script>
+'use strict';
+const out=document.getElementById('out');
+function render(design,{heading=.58,show,stride=0,rig={}}={}){
+    const type=design.type,size=modelRasterSize(type),c=document.createElement('canvas');c.width=c.height=size;
+    const pixels=rasterModel(type,design.side||0,heading,stride,design,{size,muzzles:{},...rig});
+    c.getContext('2d').putImageData(new ImageData(pixels,size,size),0,0);
+    const w=show??size;c.style.width=c.style.height=w+'px';
+    return c;
+}
+function section(title,note,items,opts={}){
+    const h=document.createElement('h2');h.textContent=title;out.append(h);
+    if(note){const p=document.createElement('p');p.textContent=note;out.append(p)}
+    const row=document.createElement('div');row.className='row';out.append(row);
+    for(const [label,design,o] of items){const f=document.createElement('figure');
+        f.append(render(design,{...opts,...o}));const cap=document.createElement('figcaption');cap.textContent=label;f.append(cap);row.append(f)}
+}
+const tank={type:'tank',base:'light',gun:'lightGun',armor:'armor',turret:'lightTurret'};
+const foot=[['Rifleman',{gun:'rifle',kit:'none'}],['SMG',{gun:'smg',kit:'none'}],['Support weapon',{gun:'supportWeapon',kit:'none'}],
+    ['Grenadier',{gun:'rifle',kit:'grenades'}],['Light pack',{gun:'smg',kit:'lightPack'}],['Protection',{gun:'supportWeapon',kit:'protection'}],
+    ['Engineer',{gun:'rifle',kit:'engineer'}]].map(([l,d])=>[l,{type:'infantry',base:'infantry',...d}]);
+const air=Object.keys(balance.aircraft).map(k=>[balance.aircraft[k].name,{type:k}]);
+const params=new URLSearchParams(location.search),zoom=Number(params.get('zoom')||0);
+// Gameplay size: the map draws a figure about 26 map units (tank) on a ~3x screen; aircraft at modelSpan times that.
+const game=t=>Math.round((zoom||78)*modelSpan(t));
+section('Reference: armoured light tank','',[['Light tank (gameplay)',tank,{show:game('tank')}],['Light tank (close-up)',tank,{show:240}]]);
+section('Infantry, gameplay size','',foot.map(([l,d])=>[l,d,{show:game('infantry')}]));
+section('Infantry, close-up','',foot.map(([l,d])=>[l,d,{show:240}]));
+const poseRow=(l,d)=>[[l+' idle',d,{show:200}],[l+' march A',d,{show:200,stride:1}],[l+' march B',d,{show:200,stride:-1}],
+    [l+' fire',d,{show:200,rig:{stage:1}}],[l+' recoil',d,{show:200,rig:{stage:2}}]];
+section('Infantry poses: rifle','Idle (stopped), march with the weapon carried (two strides), fire and recoil.',poseRow('Rifle',foot[0][1]));
+section('Infantry poses: SMG','',poseRow('SMG',foot[1][1]));
+section('Infantry poses: support weapon','',poseRow('Support',foot[2][1]));
+section('Aircraft, gameplay size','Parked (gear down), at the size the map draws them.',air.map(([l,d])=>[l,{...d,gear:1},{show:game(d.type)}]));
+const families=[['Interceptor','fighter','jetFighter'],['Tactical bomber','bomber','jetBomber'],['Strategic bomber','heavyBomber','jetHeavyBomber']];
+for(const [name,prop,jet] of families)section(name+': propeller, then jet','Close-up, in flight (gear up, propellers turning, jets lit).',
+    [[balance.aircraft[prop].name,{type:prop,blade:0}],[balance.aircraft[jet].name,{type:jet,exhaust:1}]],{show:modelRasterSize(prop)});
+section('Universal transport','In flight, banked on a patrol orbit, parked with the ramp down.',
+    [['In flight',{type:'transport',blade:1}],['Banked',{type:'transport',blade:2,bank:-.35}],['Parked, ramp down',{type:'transport',gear:1,ramp:1}]],{show:modelRasterSize('transport')});
+section('Animation frames','Propeller phases (three frames) and gear down for take-off and landing.',
+    [0,1,2].map(i=>['Blade frame '+i,{type:'fighter',blade:i}]).concat([['Gear down, prop',{type:'bomber',gear:1,blade:0}],['Gear down, jet',{type:'jetFighter',gear:1,exhaust:1}]]),{show:300});
+</script></body></html>

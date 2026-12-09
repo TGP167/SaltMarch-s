@@ -1,0 +1,38 @@
+newmtl k_glass
+Kd 0.2353 0.3569 0.3765
+
+newmtl k_shell
+Kd 0.7882 0.7529 0.6588
+
+newmtl k_shellLight
+Kd 0.8667 0.8353 0.7490
+
+newmtl k_duct
+Kd 0.3608 0.3765 0.3412
+
+newmtl k_fan
+Kd 0.1333 0.1451 0.1216
+
+newmtl k_shellDark
+Kd 0.6314 0.6000 0.4980
+
+newmtl c_34322f
+Kd 0.2039 0.1961 0.1843
+
+newmtl c_1d1c1b
+Kd 0.1137 0.1098 0.1059
+
+newmtl c_d9963f
+Kd 0.8510 0.5882 0.2471
+Ke 0.8510 0.5882 0.2471
+
+newmtl c_f2be6a
+Kd 0.9490 0.7451 0.4157
+Ke 0.9490 0.7451 0.4157
+
+newmtl k_glow
+Kd 1.0000 0.8235 0.4784
+Ke 1.0000 0.8235 0.4784
+
+newmtl k_metal
+Kd 0.4902 0.4980 0.4627

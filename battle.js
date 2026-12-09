@@ -1,6 +1,11 @@
 'use strict';
 
 const battleEffectLifetime=1500;
+// Effects are drawn on real time, not game time: a volley at 1x would otherwise take an hour to flash. The age of an
+// event in real milliseconds at the current speed; it freezes with the simulation while paused.
+const effectAge=(s,time)=>(s.time-time)*GAME_MS_PER_SIM_MS/gameSpeed;
+// A shell's visible flight in real milliseconds (older saves stored only the landing time).
+const shotFlight=shot=>shot.flight??(shot.landsAt===undefined?0:shot.landsAt-shot.time);
 const lightSupportVehicle=part=>part.type==='scout'||part.type==='carrier';
 function vehicleWeapon(part){
     return lightSupportVehicle(part)&&balance.vehicleWeapons[part.gun??'crewGun']||null;
@@ -20,7 +25,7 @@ function landWeapon(part){
     if(part.type==='infantry')return {kind:'small',gun:part.gun||'rifle'};
     if(vehicleWeapon(part)){
         const gun=part.gun??'crewGun';
-        return {kind:gun==='crewGun'?'small':'cannon',gun};
+        return {kind:['standard','cannon'].includes(gun)?'cannon':'small',gun};
     }
     return null;
 }
@@ -84,12 +89,14 @@ function recordLandShot(s,attacker,part,slot,weapon,origin,hullAngle,size,aim,im
     if(launch){
         shot.muzzle=shotMuzzle(shot,2);
         const distance=Math.hypot(shot.muzzle.x-impact.x,shot.muzzle.y-impact.y);
-        shot.landsAt=s.time+Math.round(Math.max(620,Math.min(1060,475+distance*2.75)));
+        // The shell is drawn in flight for this many real milliseconds and lands the same span of game time later.
+        shot.flight=Math.round(Math.max(620,Math.min(1060,475+distance*2.75)));
+        shot.landsAt=s.time+simMsForGame(shot.flight);
         shot.arc=Math.max(8,Math.min(24,7+distance*.075));
         shot.launch=launch;
         field.shells.push(shot);
     }else markBattlefield(field,shot.impact,surface,shot.kind,id);
-    field.shots=field.shots.filter(previous=>s.time-(previous.landsAt??previous.time)<battleEffectLifetime);
+    field.shots=field.shots.filter(previous=>effectAge(s,previous.time)-shotFlight(previous)<battleEffectLifetime);
     field.shots.push(shot);
     if(field.shots.length>280)field.shots.shift();
     return shot;
@@ -137,12 +144,12 @@ function supportLandShot(s,u,aim,impact,result,launch=null,battery=u){
 }
 
 function battlefieldFrames(s){
-    const shots=s.result?[]:s.battlefield.shots.filter(shot=>s.time-(shot.landsAt??shot.time)<battleEffectLifetime);
+    const shots=s.result?[]:s.battlefield.shots.filter(shot=>effectAge(s,shot.time)-shotFlight(shot)<battleEffectLifetime);
     const actions=new Map(),hit=new Set();
     const activeFights=new Set(s.fights.map(fight=>fight.id));
     for(const shot of shots){
-        const age=s.time-shot.time;
-        const sinceImpact=s.time-(shot.landsAt??shot.time);
+        const age=effectAge(s,shot.time);
+        const sinceImpact=age-shotFlight(shot);
         if(sinceImpact>=0&&sinceImpact<340&&shot.result.target&&shot.result.damage>0)hit.add(shot.result.target);
         const elapsed=age-shot.delay;
         const inFight=shot.fight!==undefined&&activeFights.has(shot.fight);
@@ -312,10 +319,21 @@ function artilleryShellPoint(shot,progress){
     return {x:muzzle.x+(impact.x-muzzle.x)*progress,
         y:muzzle.y+(impact.y-muzzle.y)*progress-4*arc*progress*(1-progress)};
 }
-function artilleryShellArt(shot,time){
-    const p=(time-shot.time)/(shot.landsAt-shot.time);
+function artilleryShellArt(shot,age){
+    const p=age/shotFlight(shot);
     if(p<0||p>=1)return '';
     const {x,y}=artilleryShellPoint(shot,p);
+    if(shot.gun==='rocket'){
+        // A rocket: a pale body and a long grey smoke trail back towards the launcher.
+        const smoke=[.03,.07,.12,.18,.25].flatMap((lag,i)=>{
+            if(p<lag)return [];
+            const point=artilleryShellPoint(shot,p-lag);
+            return svg('rect',{x:point.x-1,y:point.y-1,width:2,height:2,fill:'#c9c4b4',opacity:.6-i*.11});
+        }).join('');
+        return smoke+svg('g',{'data-shell':shot.id,'data-rocket':'',transform:`translate(${x} ${y})`},
+            svg('rect',{x:-1.4,y:-.8,width:2.8,height:1.6,fill:'#5a574a'})+
+            svg('rect',{x:-.7,y:-.45,width:1.4,height:.9,fill:'#ffe39a'}));
+    }
     const trail=[.024,.048,.078].flatMap((lag,i)=>{
         if(p<lag)return [];
         const point=artilleryShellPoint(shot,p-lag);
@@ -328,16 +346,16 @@ function artilleryShellArt(shot,time){
 function drawBattleEffects(s,frames,vision){
     let art='';
     for(const shot of frames.shots){
-        const age=s.time-shot.time,elapsed=age-shot.delay;
+        const age=effectAge(s,shot.time),elapsed=age-shot.delay;
         if(elapsed>=0&&elapsed<515&&(!shot.side||vision.sees(shot.origin))){
             const muzzle=shot.muzzle||frames.muzzles.get(shot.id)||
                 shotMuzzle(shot,flashPulse(shot,elapsed)&&shot.mount!=='secondary'?2:1);
             art+=muzzleArt(shot,muzzle,elapsed);
         }
-        if(shot.landsAt!==undefined&&s.time<shot.landsAt&&(!shot.side||
-            vision.sees(artilleryShellPoint(shot,age/(shot.landsAt-shot.time)))))art+=artilleryShellArt(shot,s.time);
-        if(!shot.side||vision.sees(shot.impact))art+=impactArt(shot,s.time-(shot.landsAt??shot.time));
+        if(shot.landsAt!==undefined&&age<shotFlight(shot)&&(!shot.side||
+            vision.sees(artilleryShellPoint(shot,age/shotFlight(shot)))))art+=artilleryShellArt(shot,age);
+        if(!shot.side||vision.sees(shot.impact))art+=impactArt(shot,age-shotFlight(shot));
     }
-    setLayer('effects',art);
+    setLayer('effects',art+airEffectsArt(s,vision));
     drawBattleScars(s.battlefield,vision);
 }

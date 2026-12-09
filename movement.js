@@ -15,6 +15,21 @@ function moveOrder(){
         groundMode==='move'||withdraw?state.units.find(u=>u.id===selected):null;
     return unit&&!unit.side&&(withdraw?canWithdraw(state,unit):!movementLocked(unit))?{units:[unit],withdraw,group:false}:null;
 }
+// Aiming at a visible formation that stands in a province (its figure or tag) targets that province, so a move onto it
+// stacks there instead of stopping at whichever road point lies under the figure's art. Hit-tested by box because
+// figures ignore the pointer while a move is being aimed.
+function standingFormationAt(e){
+    if(e.clientX===undefined)return null;
+    const {visible}=visionFor(state,0);
+    for(const unit of groundForces(state)){
+        if(groundOrder(state,unit)||!visible.has(unit.id))continue;
+        for(const node of document.querySelectorAll(`[data-u="${unit.id}"],[data-asset="${unit.id}"],[data-tag-id="${unit.id}"]`)){
+            const r=node.getBoundingClientRect();
+            if(r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return unit.pos;
+        }
+    }
+    return null;
+}
 function aimAtRoad(point,scale=el('map').getScreenCTM()?.a||1){
     return roadPoint(point,Math.max(3,Math.min(15,10/scale)));
 }
@@ -94,7 +109,7 @@ function refreshMovePreview(){
     const angle=point.angle+(end.g<end.f?Math.PI:0);
     const eta=duration(plan.time);
     if(pinnedDestination!==null)setText(el('moveDetails'),target+' · '+eta+
-        (withdraw?' after '+balance.closeCombat.withdrawMs/1000+'s under fire':''));
+        (withdraw?' after '+duration(balance.closeCombat.withdrawMs)+' under fire':''));
     const paths=previewPaths(unit,plan);
     const parts=support&&!unit.roster?[unit]:visualRoster(unit);
     const ghost=figureLayout(parts).map(({x,y,figureSize},index)=>{
@@ -126,7 +141,7 @@ function initMovePreview(){
             moveFrame=0;
             const view=map.getScreenCTM();
             const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(view.inverse());
-            hoverDestination=e.buttons?null:aimAtRoad(pt,view.a)??clickedCity(e.target);
+            hoverDestination=e.buttons?null:standingFormationAt(e)??aimAtRoad(pt,view.a)??clickedCity(e.target);
             refreshMovePreview();
         });
     });
@@ -153,7 +168,7 @@ function initMovePreview(){
     };
     el('cancelMove').onclick=()=>{endMovePreview();notice='';render()};
     document.addEventListener('keydown',e=>{
-        if(e.key==='Escape'&&moveOrder()&&!document.querySelector('dialog[open]')){
+        if(e.key==='Escape'&&moveOrder()&&!document.querySelector('dialog:modal')){
             e.preventDefault();endMovePreview();notice='';render();
         }
     });

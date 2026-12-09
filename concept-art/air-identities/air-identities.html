@@ -1,0 +1,138 @@
+<title>Ringframe and Keelblade</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono&display=swap">
+<style>
+/* Layout: one review column. Sheets keep their native pixels and scroll sideways inside their boards. Committed
+   dark look, like a light table for render sheets. Kestrel warm, Veyran violet. */
+:root{--bg:#18191c;--panel:#222429;--board:#232429;--ink:#e7e3da;--muted:#a3a097;--line:#34363c;
+--k:#e0a27e;--v:#c3a8f0;
+--display:"Chakra Petch",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1240px;margin:0 auto;display:grid;gap:48px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:.04em}
+h1{font-size:clamp(28px,4.6vw,44px);text-transform:uppercase}
+h2{font-size:20px;text-transform:uppercase;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h3{font-size:16px}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+p,li{color:var(--muted);max-width:78ch}p{margin:8px 0 0}
+a{color:var(--ink)}a:focus-visible{outline:2px solid var(--v);outline-offset:2px}
+.k{color:var(--k)}.v{color:var(--v)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+nav a{background:var(--panel);padding:6px 12px;border-radius:4px;text-decoration:none;font-weight:600;font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:18px;margin-top:16px}
+.side{background:var(--panel);border-radius:6px;padding:16px 20px;min-width:0;border-top:3px solid var(--c)}
+.side.kc{--c:var(--k)}.side.vy{--c:var(--v)}
+.side h3{color:var(--c)}
+.side dl{margin:10px 0 0;display:grid;gap:8px}
+.side dt{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.side dd{margin:0;color:var(--muted)}
+.refs{margin:10px 0 0;padding-left:18px}.refs li{margin-top:8px}
+.board{margin-top:14px;background:var(--board);border-radius:4px;padding:10px;overflow-x:auto}
+.board img{image-rendering:pixelated;display:block;max-width:none}
+.board.fit img{max-width:100%;height:auto}
+.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:14px;margin-top:14px}
+.clips figure{margin:0;background:var(--board);border-radius:4px;padding:8px;min-width:0}
+.clips video{width:100%;height:auto;display:block;image-rendering:pixelated}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.review{display:grid;gap:10px;margin-top:14px;counter-reset:q}
+.review div{background:var(--panel);border-radius:4px;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline}
+.review b{font:600 12px var(--mono);padding:2px 8px;border-radius:3px;white-space:nowrap}
+.yes{background:#2f4a33;color:#bfe3c2}.part{background:#4d4227;color:#f0d99b}
+.review p{margin:0;grid-column:2}
+.review h3{font-size:15px;grid-column:2}
+code{font:13px var(--mono);color:var(--ink)}
+</style>
+<main>
+<header>
+  <div class="eyebrow">Concept exploration · nothing here is in the game</div>
+  <h1>Ringframe and Keelblade</h1>
+  <p>Two new aircraft identities, conceived from scratch for the <span class="k">Kestrel Compact</span> and the <span class="v">Veyran Directorate</span>. Every image is a code-built faceted model drawn by the project's own renderer: the game camera at heading 0.58, its light formula and cast shadows. Kestrel is always on the left.</p>
+  <nav aria-label="Sections"><a href="#directions">Directions</a><a href="#references">References</a><a href="#gunships">Gunships</a><a href="#roster">Air roster</a><a href="#gameplay">Gameplay</a><a href="#review">Review</a><a href="#files">Files</a></nav>
+</header>
+
+<section id="directions"><h2>Two directions</h2>
+<p>The opposition is geometric rather than a matter of rank. Kestrel puts its mass in the plan view (hollow circles from above); Veyran puts it in the side view (tall blades). Kestrel is round and open; Veyran is straight and closed. Neither side is the primitive one.</p>
+<div class="two">
+<article class="side kc"><h3>Kestrel Compact · Ringframe</h3><dl>
+<dt>Philosophy</dt><dd>A dispersed resistance that flies from hidden, moving fields. One common part, the ducted lift ring. The frame decides how many rings an aircraft carries and where. Efficient, quiet, precise hover.</dd>
+<dt>Geometry</dt><dd>Circles, thin tubes and open trusses. Pale bone shell, dark ducts, an orange signal mark on each ring.</dd>
+<dt>From above</dt><dd>Hollow circles, arranged by role: one ring, two side by side, four, a parasol, a halo, corner rings, or a small and a large ring in tandem.</dd>
+<dt>From the side</dt><dd>Thin horizontal lines, with the pod, cabin or tank hanging below.</dd>
+<dt>Propulsion</dt><dd>Flat lift rings plus one ring on edge as a pusher. Early aircraft: open fans with visible blades. Advanced: closed fans with vanes and a warm glow.</dd>
+<dt>Weapons</dt><dd>Hung below the frame. The gunship has a swinging chin cradle with twin cannon plus rocket tubes; bombers carry slung cassettes.</dd>
+<dt>Armour</dt><dd>Light shells on tube frames. Protected by dispersal and by being hard to catch.</dd>
+<dt>Without colour</dt><dd>A ring is a circle from every angle except edge-on. No Veyran aircraft has a curve.</dd>
+</dl></article>
+<article class="side vy"><h3>Veyran Directorate · Keelblade</h3><dl>
+<dt>Philosophy</dt><dd>Superior linear lift slots run along a hull's lower edge, so more lift means a longer, deeper blade. The doctrine is to arrive in mass, hold station and strike from stand-off range with one heavy round.</dd>
+<dt>Geometry</dt><dd>Flat vertical slabs, straight edges, closed faces. Slate hulls with pale upper edges and a violet glow along the keel.</dd>
+<dt>From above</dt><dd>Lines, arranged by role: a needle, a cross, an arrowhead, a trident, a blade with pods, a tunnel.</dd>
+<dt>From the side</dt><dd>The mass. There are four blade outlines: knife, fin, tower and slab.</dd>
+<dt>Propulsion</dt><dd>Lift slots along the keels and vertical slits in the stern. Early aircraft carry bolted, louvred lift boxes; advanced blades are clean.</dd>
+<dt>Weapons</dt><dd>Built into the structure. The gunship's accelerator pivots at its breech and drops between the keels. Interceptors have a bow needle, and bombers carry canisters on stub wings or below the keels.</dd>
+<dt>Armour</dt><dd>Thick monolithic plate. The edges are the only detail.</dd>
+<dt>Without colour</dt><dd>Tall, flat-sided shapes with keels. No Kestrel aircraft has a vertical slab.</dd>
+</dl></article>
+</div></section>
+
+<section id="references"><h2>References</h2>
+<p>I viewed each one as an image and studied it for a single idea. None of them is copied.</p>
+<div class="two">
+<div class="side kc"><h3>Kestrel</h3><ul class="refs">
+<li><a href="https://www.deviantart.com/cutangus/art/INTERCEPTION-PATROL-123674256">INTERCEPTION PATROL</a> by CUTANGUS. A ring wrapped around a fuselage gives a silhouette nobody mistakes. That idea became the ring as Kestrel's one repeated part.</li>
+<li><a href="https://www.deviantart.com/cutangus/art/Flying-disk-305494661">Flying disk</a> by CUTANGUS. A lift fan buried in a flat wing, built to hover against armour. That idea became the Condor delta with buried fans.</li>
+<li><a href="https://www.deviantart.com/william-black/art/Suborbital-VTO-L-Cargo-Lifter-393495379">Suborbital VTO/L Cargo Lifter</a> by William-Black. The load hangs under an open structure, so the empty space is part of the design. That idea became the truss gantries with tanks clamped beneath.</li>
+</ul></div>
+<div class="side vy"><h3>Veyran</h3><ul class="refs">
+<li><a href="https://www.deviantart.com/doctor-why-designs/art/Flying-Battleship-Concept-753761403">Flying Battleship Concept</a> by Doctor-Why-Designs. A sailing-ship keel under a flying hull makes the profile the identifying view. That idea became the keel with its lift slot on every blade.</li>
+<li><a href="https://www.deviantart.com/meganerid/art/Vertical-Space-Ship-20221028-956125267">Vertical Space Ship 20221028</a> by MeganeRid. A ship built tall instead of long. That idea made Veyran aircraft taller than they are wide.</li>
+<li><a href="https://www.deviantart.com/meganerid/art/VTOL-Gunship-20231006-986728020">VTOL Gunship 20231006</a> by MeganeRid. Flat upright plates as the structure, with weapons carried between and below them. That idea became the accelerator hung between the keels.</li>
+</ul></div></div></section>
+
+<section id="gunships"><h2>A · Hover gunships</h2>
+<p>The centrepiece. Both models share one scale, camera and light. The untextured rows paint every face flat black.</p>
+<div class="board"><img src="previews/gunship-views.png" alt="Kestrel and Veyran gunships in three-quarter, top and side views, coloured and untextured" width="899" height="974"></div>
+<div class="board"><img src="previews/gunship-gameplay.png" alt="Both gunships hovering and firing at gameplay zoom over the map terrain"></div>
+<div class="clips">
+<figure><video src="previews/gunship-kestrel.webm" poster="previews/gunship-kestrel-frame.png" autoplay muted loop playsinline aria-label="Kestrel gunship hovering and firing twin cannon bursts"></video><figcaption><span class="k">Kestrel</span>: the chin cradle swings down and fires sustained twin-cannon bursts. The ship bobs; its shadow stays put.</figcaption></figure>
+<figure><video src="previews/gunship-veyran.webm" poster="previews/gunship-veyran-frame.png" autoplay muted loop playsinline aria-label="Veyran gunship hovering and firing a single accelerator round"></video><figcaption><span class="v">Veyran</span>: the accelerator drops between the keels, its channel charges violet, and it fires one heavy round.</figcaption></figure>
+</div></section>
+
+<section id="roster"><h2>B · Air roster</h2>
+<p>These are the ten aircraft in <code>balance.aircraft</code>, under their in-game names, with both early (propeller) and advanced (jet) variants. Each row uses one scale for both factions. The heavy transports are shown loaded by the game's weight rules: a medium tank weighs 3, so the Pelican (capacity 4) carries one and the Stork (capacity 6) carries two.</p>
+<div class="board"><img src="previews/air-lineup.png" alt="Lineup of all ten aircraft for both factions: coloured, untextured and at gameplay zoom"></div>
+<div class="board"><img src="previews/air-outlines.png" alt="Flat black top and side outlines for the gunship and all ten aircraft"></div>
+<div class="board"><img src="previews/air-world-scale.png" alt="Every airframe at true size in side view beside a trooper and a medium tank"></div>
+</section>
+
+<section id="gameplay"><h2>C · Both fleets at gameplay zoom</h2>
+<p>The game camera at normal zoom, on the same terrain. Every aircraft flies at the game's height above its shadow, at the on-map size the unit has today. Kestrel is to the west, Veyran to the east.</p>
+<div class="board fit"><img src="previews/fleets.png" alt="Both air fleets over the map at gameplay zoom, unlabelled" width="760" height="440"></div>
+<div class="board fit"><img src="previews/fleets-labelled.png" alt="Both air fleets over the map at gameplay zoom, labelled" width="760" height="440"></div>
+</section>
+
+<section id="review"><h2>Critical review, colours off</h2>
+<p>The first pass failed question 2. Veyran's tactical bombers, light transports and gunship were all "two slabs", and Kestrel's Merlin and Condor were both deltas. I rebuilt those before the final renders. The answers below describe the final set.</p>
+<div class="review">
+<div><b class="yes">Yes</b><h3>Kestrel from Veyran by geometry alone?</h3><p>Yes, in every view. Kestrel is circles and open frames; Veyran is upright slabs. The fleet scene reads without labels.</p></div>
+<div><b class="part">Partly</b><h3>Interceptor from bomber from transport at gameplay zoom?</h3><p>Kestrel: yes. Veyran: its needles, arrowhead and cross read clearly, but the strategic bombers and transports shrink into dark multi-blade blocks that differ mostly in size and in the pale troop pods.</p></div>
+<div><b class="part">Mostly</b><h3>A recognisable top-down outline for each?</h3><p>Kestrel: every row is a distinct pattern of circles. Veyran: the needle, cross, arrowhead, trident and pods are distinct, but the two heavy transports are plain rectangles that differ only in length.</p></div>
+<div><b class="yes">Yes</b><h3>A distinctive side profile?</h3><p>Veyran has four blade outlines, with payloads hung below the keels. Kestrel's side view is deliberately the quiet one, thin lines with the load hanging below, and it is the weaker view.</p></div>
+<div><b class="yes">Yes</b><h3>Independently conceived organisations?</h3><p>They differ in lift source (round ducted rings against linear keel slots), in where the mass sits (plan against profile), in open against closed construction, and in weapons (a sustained burst against one charged round).</p></div>
+<div><b class="yes">Yes</b><h3>Believable machines?</h3><p>No solid wing covers a Kestrel fan: the pods hang ahead of the rings and the spars stop at the rims. The Swift carries its capsule under its ring, as a helicopter does. The Veyran slots run along the keels. The weakest point is the Veyran slab faces, which show little structure.</p></div>
+<div><b class="yes">Yes</b><h3>Original rather than generic?</h3><p>Rings on frames, and vertical keel blades, avoid the usual wedge-fighter and imperial-brick looks. The risk is that the Veyran heavy tunnel reads as a conventional box.</p></div>
+</div>
+<p>The next pass, if you pick a direction: give the Veyran strategic bombers and heavy transports a stronger plan shape at map size (a wider trident; an open roof that shows the tank), give each Kestrel role one raised side element, and animate the spinning fans and pulsing slots.</p>
+</section>
+
+<section id="files"><h2>Files</h2>
+<p>Everything is in <code>concept-art/air-identities/</code>:</p>
+<ul>
+<li><code>aircraft.js</code>: the model source, with every aircraft as a function and the palettes as material tokens.</li>
+<li><code>render-air.cjs</code>: rebuilds every image and clip.</li>
+<li><code>AIR_IDENTITIES.md</code>: the design notes and the review.</li>
+<li><code>blender/</code>: an <code>.obj</code> file for each model, to open with File → Import → Wavefront.</li>
+</ul>
+<p>The live game's assets, roster definitions and behaviour are unchanged.</p>
+</section>
+</main>

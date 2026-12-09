@@ -1,0 +1,31 @@
+newmtl v_hull
+Kd 0.6431 0.6627 0.6863
+
+newmtl v_hullLight
+Kd 0.7725 0.7882 0.8078
+
+newmtl v_dark
+Kd 0.1725 0.1882 0.2078
+
+newmtl v_hullDark
+Kd 0.5020 0.5255 0.5529
+
+newmtl v_glow
+Kd 0.7490 0.8941 1.0000
+Ke 0.7490 0.8941 1.0000
+
+newmtl v_glowHot
+Kd 0.9490 0.9804 1.0000
+Ke 0.9490 0.9804 1.0000
+
+newmtl v_panel
+Kd 0.1098 0.1216 0.1373
+
+newmtl v_rib
+Kd 0.3569 0.3804 0.4118
+
+newmtl v_glass
+Kd 0.1020 0.1490 0.1882
+
+newmtl v_mark
+Kd 0.4314 0.1333 0.1569

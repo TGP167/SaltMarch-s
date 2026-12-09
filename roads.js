@@ -1,7 +1,12 @@
 'use strict';
 
 const roadKey=r=>r.a+'/'+r.b;
-const roadLevel=(s,r)=>s.roadLevels?.[roadKey(r)]||0; // Older saves bought whole routes.
+// Road state, one level per route (s.roadLevels): 0 an unmarked unit path, 1 a road, 2 an improved road. The same
+// level decides what is painted, what can be built, and how fast units travel. Every road drawn on a fresh map
+// (landPlan().roads) starts at level 1.
+const roadLevel=(s,r)=>s.roadLevels?.[roadKey(r)]||0;
+const premadeRoads=new Set(landPlan().roads.map(r=>r.a+'/'+r.b));
+const routeSurface=(s,r)=>roadLevel(s,r)>=1?'paved':'mud';
 const roadPieces=new Map(),provinceRoads=provinces.map(()=>[]);
 const provinceContext=document.createElement('canvas').getContext('2d');
 const landPathData=[worldLandmass,...worldLakes].map(ring=>'M'+ring.map(point=>point.join(' ')).join('L')+'Z').join('');
@@ -52,20 +57,35 @@ function mapRoadPieces(){
 mapRoadPieces();
 
 function roadPieceLevel(s,route,piece){
-    return Math.max(roadLevel(s,route),s.sites[piece.province]?.roads||0);
+    return Math.max(roadLevel(s,route),s.sites[piece.province]?.roads||0); // site.roads: older province-wide upgrades
 }
 function roadNetworkLevel(s,p){
     return Math.min(balance.maxRoadLevel,...provinceRoads[p].flatMap(r=>roadPieces.get(r)
         .filter(piece=>piece.province===p).map(piece=>roadPieceLevel(s,r,piece))));
 }
-function roadProjectBlock(s,p){
-    if(!provinceRoads[p]?.length)return 'No roads cross this province.';
-    return roadNetworkLevel(s,p)>=balance.maxRoadLevel?'Road Network is at maximum level.':'';
+// Roads are built one connection at a time along an existing unit path. A route joins two neighbouring provinces,
+// so A-B and B-A are the same road (one key), and a road started from either end blocks the other.
+const routeByKey=new Map(routeList.map(r=>[roadKey(r),r]));
+const roadTargets=p=>routeList.filter(r=>r.a===p||r.b===p);
+const roadOther=(route,p)=>route.a===p?route.b:route.a;
+function roadBlock(s,p,key){
+    const route=routeByKey.get(key);
+    if(!route||route.a!==p&&route.b!==p)return 'Choose a neighbouring province joined by a unit path.';
+    if(roadLevel(s,route)>=balance.maxRoadLevel)return 'This road is at maximum level.';
+    if(s.sites.some(site=>site.job?.roadKey===key))return 'This road is already under construction.';
+    return '';
 }
+// Without a chosen connection: whether any road from this province can still be built.
+function roadProjectBlock(s,p){
+    if(!roadTargets(p).length)return 'No unit paths leave this province.';
+    return roadTargets(p).some(r=>!roadBlock(s,p,roadKey(r)))?'':'Every road from here is at maximum level or under construction.';
+}
+// baseMs is the whole-route time at normal pace: a number, or a function of the province a piece crosses (terrain).
 function roadProfile(s,route,baseMs){
     let elapsed=0;
     const sections=roadPieces.get(route).map(piece=>{
-        const rate=baseMs/(1+balance.roadBonus*roadPieceLevel(s,route,piece));
+        // A road (level 1) gives paved speed through the surface; each level above it adds the road bonus.
+        const rate=(typeof baseMs==='function'?baseMs(piece.province):baseMs)/(1+balance.roadBonus*Math.max(0,roadPieceLevel(s,route,piece)-1));
         const section={...piece,rate,start:elapsed};
         elapsed+=(piece.g-piece.f)*rate;
         return section;

@@ -269,12 +269,14 @@ function paintGround(ctx,random){
         if(i%4===0)ctx.fillRect(x+4,y-2,2,2);
     }
 }
-const industryNames={supplies:'Supply Works',steel:'Steel Mill',fuel:'Fuel Depot'};
-const industryGround={supplies:'#a89a7d',steel:'#858471',fuel:'#9c9b83'};
+const industryNames={supplies:'Supply Works',steel:'Steel Mill',fuel:'Fuel Depot',food:'Farm'};
+const industryGround={supplies:'#a89a7d',steel:'#858471',fuel:'#9c9b83',food:'#a3a06f'};
 function industryLevel(s,p){return s.sites[p].industry||0}
 function industryModels(resource,index){
     const annex=index%2?8:-10,k=index%2;
     switch(resource){
+    case 'food':
+        return [[0,'farmhouse',-5,-1,45],[0,'barn',6,4,38],[1,'silo',-12,4,31],[2,'crates',2,10,19]];
     case 'supplies':
         return [[0,'workshop',-annex*.85,-5,45],[0,'crates',annex>0?-10:4,5,27],
             [1,'workshop',annex,-6,37],[1,'loadingCanopy',annex,3,31],[1,'crates',annex+4,7,23],
@@ -288,6 +290,7 @@ function industryModels(resource,index){
             [1,'storageTank',12,-2,39],[1,'pumpHouse',14,8,26],
             [2,'storageTank',-19,6,34],[2,'storageTank',6,5+k,31]];
     }
+    return [];
 }
 function industrySprite(kind,x,y,size,onMap=false){
     if(!onMap)return svg('image',{href:buildingImage(kind),x:x-size*39/80,y:y-size*.75,width:size,height:size,class:'map-pixel-art'});

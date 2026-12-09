@@ -1,0 +1,30 @@
+newmtl v_structure
+Kd 0.1176 0.1412 0.1804
+
+newmtl v_ceramic
+Kd 0.8392 0.8275 0.7843
+
+newmtl v_ironLight
+Kd 0.4706 0.5020 0.5451
+
+newmtl v_iron
+Kd 0.3647 0.3922 0.4314
+
+newmtl v_ironDark
+Kd 0.2706 0.2941 0.3294
+
+newmtl v_recess
+Kd 0.0510 0.0627 0.0824
+
+newmtl v_void
+Kd 0.0235 0.0314 0.0431
+
+newmtl v_glow
+Kd 0.5608 0.8157 0.8941
+Ke 0.5608 0.8157 0.8941
+
+newmtl v_gun
+Kd 0.2118 0.2353 0.2706
+
+newmtl v_metal
+Kd 0.5451 0.5725 0.6078

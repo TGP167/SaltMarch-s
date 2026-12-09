@@ -2,6 +2,22 @@
 const CROSSING_SECONDS = balance.daySeconds;
 const TRAVEL = CROSSING_SECONDS * 1000;
 const AI_INTERVAL = TRAVEL / balance.aiActionsPerDay;
+// One shared clock. state.time counts simulation milliseconds, and every timer in balance.js is tuned in them. One
+// simulation day (TRAVEL) is one 24-hour game day, so a single factor turns any simulation span into game time and
+// every relative pace (roads, terrain, unit and building types, income per day) is kept. game.js applies the selected
+// speed (game ms per real ms; Normal runs one simulation ms per real ms, a game day in 20 s) once, in sync().
+const GAME_DAY_MS = 86400000, GAME_MS_PER_SIM_MS = GAME_DAY_MS / TRAVEL;
+const gameMs = simMs => Math.round(simMs * GAME_MS_PER_SIM_MS);
+const simMsForGame = ms => ms / GAME_MS_PER_SIM_MS;
+function campaignDay(s){return Math.floor(gameMs(s.time)/GAME_DAY_MS)+1}
+// Hours and minutes: at RTS speed a game minute passes in under a real second, so seconds would only blur.
+function clockText(s){
+    const minutes=Math.floor(gameMs(s.time)/60000),two=n=>String(n).padStart(2,'0');
+    return 'Day '+(Math.floor(minutes/1440)+1)+' · '+two(Math.floor(minutes%1440/60))+':'+two(minutes%60);
+}
+// Income is tuned per simulation minute; the interface shows it per game day.
+const perDay = perMinute => Number((perMinute*TRAVEL/60000).toFixed(1));
+const rateText = perMinute => '+'+perDay(perMinute)+'/day';
 const VOLLEY_MS = balance.volleyMs;
 const unitStats = { infantry: { maxHp: 80, attack: 12 }, tank: { maxHp: 120, attack: 20 } };
 const sides = ['Tidewatch', 'Cinder Pact'];
@@ -22,7 +38,7 @@ const facilityUpgrades={
 for(const [k,{label}] of Object.entries(facilityUpgrades))jobRules[k]={label:'Build '+label,seconds:balance.work[k][0]};
 jobRules.industry={label:'Improve local industry',seconds:balance.work.industry[0]};
 function unitFacility(kind,design){
-    return design?.facility||({infantry:'barracks',tank:'factory',scout:'factory',carrier:'factory'}[kind]||craft[kind]?.[1]);
+    return design?.facility||({infantry:'barracks',tank:'factory',scout:'factory',carrier:'factory',truck:'factory',hauler:'factory'}[kind]||craft[kind]?.[1]);
 }
 function requiredFacilityLevel(design){return design?.level||1}
 function factoryDesignProfile(s,side,design){
@@ -37,52 +53,81 @@ function fresh() {
         ['Breakwater Infantry', 0, 'infantry'], ['Vale Infantry', 1, 'infantry'], ['Eastmere Infantry', 2, 'infantry'], ['Marsh Infantry', 3, 'infantry'],
         ['Ember Guard', 0, 'infantry'], ['Ridge Infantry', 1, 'infantry'], ['Copper Infantry', 2, 'infantry'], ['Flint Infantry', 3, 'infantry']
     ].map(([name,slot,type],i)=>[name,[...(i<4?playerStart:enemyStart)][slot],type]);
-    const s={ time: 0, battlefield:newBattlefield(), assets:[],nextSupport:balance.supportMs,stocks:balance.startingStocks.map(stockRecord),aiNeeds:{},roadLevels:{},labs:[0,1].map(()=>({known:[],jobs:Array(researchSlots).fill(null),designs:[]})), sites:names.map(()=>({industry:0,barracks:0,factory:0,works:0,job:null})),nextUnitId:8, fights: [], nextFightId: 1, nextAI: AI_INTERVAL, nextDay: TRAVEL, day: 1, owners: startingOwners(), units: deployment.map(([name, pos, type], i) => ({ id: 'u' + i, name, pos, type, infantry:Number(type==='infantry'), tanks:Number(type==='tank'), ...unitStats[type], hp: unitStats[type].maxHp, side: Number(i >= 4) })), orders: {}, holds: [0, 0], result: '', logs: [[1, 'Tidewatch forces are in position. The road to Emberhold runs through Copper Gate.']] };
+    const s={ time: 0, battlefield:newBattlefield(), assets:[],nextSupport:balance.supportMs,stocks:balance.startingStocks.map(stockRecord),aiNeeds:{},roadLevels:Object.fromEntries([...premadeRoads].map(key=>[key,1])),labs:[0,1].map(()=>({known:[],jobs:Array(researchSlots).fill(null),designs:[]})), sites:names.map((_,p)=>({industry:0,barracks:0,factory:0,works:0,armory:Number(capitals.includes(p)),job:null})),nextUnitId:8, fights: [], nextFightId: 1, nextAI: AI_INTERVAL, nextDay: TRAVEL, day: 1, owners: startingOwners(), units: deployment.map(([name, pos, type], i) => ({ id: 'u' + i, name, pos, type, infantry:Number(type==='infantry'), tanks:Number(type==='tank'), ...unitStats[type], hp: unitStats[type].maxHp, side: Number(i >= 4) })), orders: {}, holds: [0, 0], result: '', logs: [[1, 'Tidewatch forces are in position. The road to Emberhold runs through Copper Gate.']] };
     s.combatSeed=1;
     return s;
 }
 function roster(u){
     if(u.roster)return u.roster;
-    const {id,name,type,side,base,gun,gunFamily,longGun,kit,armor,engine,turret,className,range,fireInterval,support=0,defense=0,mud=1}=u;
+    const {id,name,type,side,base,gun,gunFamily,longGun,kit,armor,engine,turret,className,range,fireInterval,support=0,defense=0,mud=1,mineClearing}=u;
     const maxHp=u.maxHp??unitStats[type]?.maxHp??craft[type][2];
     const attack=u.attack??unitStats[type]?.attack??craft[type][3];
-    return [{id,name,type,side,base,gun,gunFamily,longGun,kit,armor,engine,turret,className,range,fireInterval,maxHp,attack,support,defense,mud,speed:u.pace?.[type]??u.speed??1}];
+    return [{id,name,type,side,base,gun,gunFamily,longGun,kit,armor,engine,turret,className,range,fireInterval,maxHp,attack,support,defense,mud,speed:u.pace?.[type]??u.speed??1,
+        ...(mineClearing?{mineClearing}:{})}];
 }
 function configureGroup(u,parts,hp){
-    const first=parts.find(p=>p.type==='tank')||parts[0];
+    const first=parts.find(p=>p.type==='tank')||parts.find(p=>p.type==='infantry')||parts[0];
     Object.assign(u,{roster:parts,members:parts.map(p=>p.name),name:first.name,type:first.type,
         base:first.base,gun:first.gun,kit:first.kit,turret:first.turret,armor:first.armor,engine:first.engine,hp,maxHp:0,attack:0,support:0,defense:0,infantry:0,tanks:0,
         pace:{infantry:Infinity,tank:Infinity}});
     for(const p of parts){
         u.maxHp+=p.maxHp;u.attack+=p.attack;u.support+=p.support||0;u.defense+=p.defense||0;
-        u[p.type==='tank'?'tanks':'infantry']++;u.pace[p.type]=Math.min(u.pace[p.type],p.speed);
+        u[p.type==='infantry'?'infantry':'tanks']++;u.pace[p.type]=Math.min(u.pace[p.type]??Infinity,p.speed);
     }
 }
+// Land vehicles other than artillery stack like any formation: a stationary Lynx or carrier (unloaded) in a province
+// with another stackable ground formation of its side becomes a member of that stack. A vehicle split off on its own
+// turns back into a vehicle (unstackVehicle), keeping its own abilities.
+const stackableVehicle=a=>landAsset(a)&&!artilleryType(a.type)&&!a.cargo&&!a.edge&&!a.order&&!movementLocked(a);
+function vehicleToUnit(s,a){
+    const unit={id:a.id,side:a.side,pos:a.pos};
+    configureGroup(unit,roster(a),a.hp);
+    setOrganization(s,unit,organizationAt(s,a));
+    s.assets=s.assets.filter(v=>v!==a);s.units.push(unit);
+    return unit;
+}
+function unstackVehicle(s,u){
+    const parts=roster(u);
+    if(parts.length!==1||!landAsset(parts[0])||artilleryType(parts[0].type)||s.orders[u.id]||movementLocked(u))return u;
+    const {x,y}=provinces[u.pos],vehicle={...parts[0],id:u.id,side:u.side,pos:u.pos,x,y,hp:u.hp,heading:0,cool:0,station:0};
+    setOrganization(s,vehicle,organizationAt(s,u));
+    s.units=s.units.filter(v=>v!==u);s.assets.push(vehicle);
+    return vehicle;
+}
 function stackAt(s,p){
-    const units=s.units.filter(u=>u.pos===p&&!u.detached&&!u.groupMarch&&!fieldArtillery(u)&&!movementLocked(u)&&!s.orders[u.id]);
+    const ready=u=>u.pos===p&&!u.detached&&!u.groupMarch&&!fieldArtillery(u)&&!movementLocked(u)&&!s.orders[u.id];
+    const side=s.units.find(ready)?.side??s.assets.find(a=>a.pos===p&&stackableVehicle(a))?.side;
+    const vehicles=s.assets.filter(a=>a.pos===p&&a.side===side&&stackableVehicle(a));
+    if(vehicles.length&&s.units.filter(u=>ready(u)&&u.side===side).length+vehicles.length>=2)for(const a of vehicles)vehicleToUnit(s,a);
+    const units=s.units.filter(ready);
     if(units.length<2||units.some(u=>u.side!==units[0].side))return;
     const [lead,...rest]=units;
     const organization=units.reduce((n,u)=>n+organizationAt(s,u)*u.maxHp,0)/units.reduce((n,u)=>n+u.maxHp,0);
     configureGroup(lead,units.flatMap(roster),units.reduce((n,u)=>n+u.hp,0));
     setOrganization(s,lead,organization);
     s.units=s.units.filter(u=>!rest.includes(u));
-    reportFormation(s,lead,lead.name+' regrouped at '+names[p]+' ('+lead.roster.length+' units).');
+    reportFormation(s,lead,lead.name+' regrouped at '+placeName(p)+' ('+lead.roster.length+' units).');
 }
 function splitArmy(s,u,ids){
-    if(!s.units.includes(u)||u.side||movementLocked(u)||s.orders[u.id]||s.result||u.hp<2)return null;
+    // A stack standing on a road (a held order) splits in place: the detachment holds the same spot.
+    const held=s.orders[u.id];
+    if(!s.units.includes(u)||u.side||movementLocked(u)||held&&!held.held||s.result||u.hp<2)return null;
     const all=roster(u),take=all.filter(p=>ids.includes(p.id)),stay=all.filter(p=>!ids.includes(p.id));
     if(!take.length||!stay.length)return null;
     const share=Math.max(1,Math.min(u.hp-1,Math.round(u.hp*take.reduce((n,p)=>n+p.maxHp,0)/u.maxHp)));
     const detachment={id:'g'+s.nextUnitId++,side:u.side,pos:u.pos,detached:true};
     configureGroup(detachment,take,share);configureGroup(u,stay,u.hp-share);
     setOrganization(s,detachment,organizationAt(s,u));
-    s.units.push(detachment);report(s,detachment.name+' detached at '+names[u.pos]+'.');return detachment;
+    s.units.push(detachment);if(held)s.orders[detachment.id]={...held};
+    report(s,detachment.name+' detached at '+placeName(u.pos)+'.');
+    unstackVehicle(s,u);
+    return unstackVehicle(s,detachment);
 }
 function canWork(s,p,kind,side,design=null,routeKey=null){
     const site=s.sites[p];
     if(!site||!jobRules[kind]||!campaignAllows(kind)||s.result||s.owners[p]!==side||site.job||s.fights.some(f=>f.province===p))return false;
-    if(kind==='roads')return !roadProjectBlock(s,p);
-    if(kind==='industry')return (site.industry||0)<balance.maxIndustryUpgrades;
+    if(kind==='roads')return !!routeKey&&!roadBlock(s,p,routeKey);
+    if(kind==='industry')return !!balance.provinces[p][1]&&(site.industry||0)<balance.maxIndustryUpgrades;
     if(!cityNames[p])return false;
     const upgrade=facilityUpgrades[kind];
     if(upgrade)return Number(site[upgrade.base])===1;
@@ -95,7 +140,7 @@ function canWork(s,p,kind,side,design=null,routeKey=null){
         if(mobileArtillery(kind)&&(!design||!mobileGunOptions(kind).includes(savedGun(design))))return false;
         if(design)return design.type===kind&&s.labs[side].designs.includes(design);
         if(kind==='tank')return ['light','standard'].every(key=>s.labs[side].known.includes(key));
-        return !craft[kind]||s.labs[side].known.includes(kind);
+        return !craft[kind]||baseUnlocked(s.labs[side],kind);
     }
     return !site[kind]&&(kind!=='dock'||seaports.includes(p));
 }
@@ -105,8 +150,8 @@ function startWork(s,p,kind,side,design=null,target=null){
     if(kind==='tank'&&!design)design=blueprint(s,side,'Light armor','light','standard','none');
     const {price,seconds}=workQuote(s,p,kind,design,target);
     if(!pay(s,side,price))return false;
-    s.sites[p].job={kind,side,constructionName:kind==='industry'?industryNames[balance.provinces[p][1]]:kind==='roads'?'Road Network':null,design:design?{...design}:null,className,paid:price,seconds,
-        roadLevel:kind==='roads'?roadNetworkLevel(s,p)+1:null,
+    s.sites[p].job={kind,side,constructionName:kind==='industry'?industryNames[balance.provinces[p][1]]:kind==='roads'?'Road to '+names[roadOther(routeByKey.get(target),p)]:null,design:design?{...design}:null,className,paid:price,seconds,
+        roadKey:kind==='roads'?target:undefined,roadLevel:kind==='roads'?roadLevel(s,routeByKey.get(target))+1:null,
         start:s.time,end:s.time+1000*seconds};
     return true;
 }
@@ -120,7 +165,7 @@ function finishWork(s){
         const k=job.kind;
         if(craft[k]){
             const unit=deploy(s,k,p,job.side,job.design);
-            reportFormation(s,unit,(job.className||craft[k][0])+' deployed at '+names[p]+'.');
+            reportFormation(s,unit,(job.className||craft[k][0])+' deployed at '+placeName(p)+'.');
         }else if(k==='infantry'||k==='tank'){
             const n=s.nextUnitId++,name=job.design?.name||cityNames[p]+' '+(k==='tank'?'Armor':'Infantry')+' '+n;
             const unit={id:'u'+n,name,pos:p,type:k,side:job.side,infantry:Number(k==='infantry'),tanks:Number(k==='tank'),
@@ -136,17 +181,19 @@ function finishWork(s){
             else if(facilityUpgrades[k])site[facilityUpgrades[k].base]=2;
             else site[k]=1;
             if(!job.side||k==='roads'||k==='industry'||areaInSight(s,0,sightSources(s,0),citySites[p]||provinces[p])){
-                report(s,names[p]+' completed '+(facilityUpgrades[k]?.label||facilities[k]||
+                report(s,placeName(p)+' completed '+(k==='roads'&&job.roadKey?'the road to '+placeName(roadOther(routeByKey.get(job.roadKey),p)):facilityUpgrades[k]?.label||facilities[k]||
                     ({roads:'road improvements',industry:'local industry',barracks:'a barracks',factory:'a tank factory'})[k])+'.');
             }
         }
     });
-    if(roadsChanged){refreshMarchProfiles(s);refreshDriveProfiles(s)}
+    if(roadsChanged){refreshMarchProfiles(s);refreshDriveProfiles(s);replanTrips(s)}
 }
+const terrainSlowdown=(type,p)=>balance.terrainSlowdown[terrain[p]]?.[type==='infantry'?'infantry':'tank']??1;
 function marchProfile(s,u,route){
-    const transit=Math.max(...roster(u).map(part=>balance.landMobility[part.type]?route.length*1000/driveSpeed(part,route):
-        travelTime(part.type,route)/((part.speed||1)*(route.surface==='mud'?part.mud||1:1))));
-    return roadProfile(s,route,transit);
+    const parts=roster(u).map(part=>[part.type,balance.landMobility[part.type]?route.length*1000/driveSpeed(part,route,routeSurface(s,route)):
+        travelTime(part.type,route,routeSurface(s,route))/((part.speed||1)*(routeSurface(s,route)==='mud'?part.mud||1:1))]);
+    // A formation moves at its slowest member's pace in each province it crosses.
+    return roadProfile(s,route,p=>Math.max(...parts.map(([type,ms])=>ms*terrainSlowdown(type,p))));
 }
 function marchTime(s,u,route){return marchProfile(s,u,route).total}
 function refreshMarchProfiles(s){
@@ -172,8 +219,8 @@ function power(u, to) {
 }
 // Speed in map units per campaign second, at the default playtest pace.
 const travelSpeed=balance.marchSpeeds;
-function travelTime(type,route){
-    return Math.round(route.length/travelSpeed[type][route.surface]*1000*CROSSING_SECONDS/20);
+function travelTime(type,route,surface=route.surface){
+    return Math.round(route.length/travelSpeed[type][surface]*1000*CROSSING_SECONDS/20);
 }
 function timeToCapital(type,goal){
     const remaining=new Set(names.keys()),dist=names.map(()=>Infinity);
@@ -204,10 +251,10 @@ function ai(s) {
             const defense = s.units.filter(v => v.side === 0 && visible.has(v.id) && !movementLocked(v) && !s.orders[v.id] && v.pos === i).reduce((n, v) => n + power(v, i), 0);
             const allies = s.units.filter(v => orders[v.id] === i).reduce((n, v) => n + power(v, i), 0);
             const strength = power(u, i) + allies;
-            const cost=approachTimes[u.type][i]+(i===u.pos?0:travelTime(u.type,routeBetween(u.pos,i))*.35);
+            const cost=approachTimes[u.type][i]+(i===u.pos?0:travelTime(u.type,routeBetween(u.pos,i),routeSurface(s,routeBetween(u.pos,i)))*.35);
             const [,material,yieldRate]=provinceYield(s,i),need=s.aiNeeds[material];
             const economic=s.owners[i]!==1&&need?.until>s.time&&need.count>1?Math.min(2,need.count*yieldRate/28):0;
-            const value = economic-cost/TRAVEL * 3 + (s.owners[i] === 0 ? 2 : 0) + (i === goal ? 4 : 0) + (road(u.pos, i) && u.type === 'tank' ? 1 : 0) -
+            const value = economic-cost/TRAVEL * 3 + (s.owners[i] === 0 ? 2 : 0) + (i === goal ? 4 : 0) + (road(u.pos, i, s) && u.type === 'tank' ? 1 : 0) -
                 (defense >= strength && defense > 0 ? 7 : 0) + (i === u.pos ? -1 : 0);
             if (value > score) {
                 score = value;
@@ -281,20 +328,22 @@ function reportFormation(s,u,msg){
 }
 function capture(s,p,side){
     if(s.owners[p]===side)return;
-    const before=incomeRates(s,side),previous=s.owners[p],previousRates=incomeRates(s,previous);
+    const before=incomeRates(s,side),previous=s.owners[p];
     s.owners[p]=side;
     s.sites[p].job=null;
-    const [tax,material,yieldRate]=provinceYield(s,p);
-    report(s,sideName(side)+' captured '+names[p]+' — '+resourceNames[material]+' income increased from '+
-        before[material]+' to '+(before[material]+yieldRate)+'/min, taxes +'+tax+'/min. '+sideName(previous)+
-        ' '+resourceNames[material]+' income fell from '+previousRates[material]+' to '+(previousRates[material]-yieldRate)+'/min.');
+    const [tax,material,yieldRate]=provinceYield(s,p),gain=provinceIncome(s,p);
+    // Every province pays at least its Recruits, so a capture always moves some income.
+    report(s,sideName(side)+' captured '+placeName(p)+' — '+[
+        material&&resourceNames[material]+' income increased from '+perDay(before[material])+' to '+perDay(before[material]+yieldRate)+'/day',
+        tax&&'taxes '+rateText(tax),gain.equipment&&'Equipment '+rateText(gain.equipment),'Recruits '+rateText(gain.recruits)].filter(Boolean).join(', ')+'. '+
+        sideName(previous)+' loses '+provinceIncomeText(s,p)+'.');
     if(p===capitals[side])s.holds[1-side]=0;
 }
 function groundPosition(s,u){return s.assets.includes(u)?u:unitPosition(s,u)}
 function groundForces(s){return [...s.units,...s.assets.filter(landAsset)]}
 function groundOrder(s,u){return s.assets.includes(u)?u.edge:s.orders[u.id]}
 function fieldArtillery(u){return artilleryType(u.type)||u.roster?.some(part=>artilleryType(part.type))}
-function usesContactRadius(u){return u.type==='carrier'||fieldArtillery(u)}
+function usesContactRadius(u){return u.type==='carrier'||u.type==='truck'||u.type==='hauler'||fieldArtillery(u)}
 function movementLocked(u){return !!(u.fight||u.withdrawal||u.retreating)}
 function withdrawingFrom(u,enemy){return u.retreating?.includes?.(enemy.id)}
 
@@ -444,6 +493,8 @@ function roadContact(s,{pair:[a,b],path}){
     }
 }
 function arrivals(s){
+    // An order whose formation is gone would stay due forever and stall tick(); drop it.
+    for(const id of Object.keys(s.orders))if(!s.units.some(u=>u.id===id))delete s.orders[id];
     const destinations=new Set();
     for(const u of s.units){
         const r=s.orders[u.id];
@@ -468,13 +519,15 @@ function arrivals(s){
         if(!group.length)continue;
         if(group.some(u=>u.side!==group[0].side)){
             const fight=s.fights.find(f=>f.province===p||group.some(u=>u.fight===f.id))||
-                startFight(s,{province:p,label:names[p]});
+                startFight(s,{province:p,label:placeName(p)});
             for(const u of group)joinFight(s,u,fight);
         }else{
             capture(s,p,group[0].side);
             for(const u of group)if(u.approach!==undefined&&!u.fight){
-                reportFormation(s,u,u.name+' arrived at '+names[p]+'.');delete u.approach;continueMarch(s,u);
+                reportFormation(s,u,u.name+' arrived at '+placeName(p)+'.');delete u.approach;continueMarch(s,u);
             }
+            // A group move ends at its destination; its members then stack like any other arrival.
+            for(const u of group)if(!s.orders[u.id])delete u.groupMarch;
             stackAt(s,p);
         }
     }
@@ -493,21 +546,25 @@ function bridgeDistance(route,f){
     const at=f*route.length;
     return Math.max(deck[0]-at,at-deck.at(-1),0);
 }
-function battleGround(fight,group){
+function battleGround(s,fight,group){
     const route=routeList.find(r=>roadKey(r)===fight.edge);
     const p=fight.province??fight.junction??(route&&roadPieces.get(route)
         .find(piece=>fight.roadFraction<=piece.g)?.province);
-    return {terrain:terrain[p],paved:route?.surface==='paved'||group.some(u=>road(u.approach,u.pos))};
+    return {terrain:terrain[p],paved:route&&routeSurface(s,route)==='paved'||group.some(u=>road(u.approach,u.pos,s))};
 }
 function supplyFactor(s,u){
     const {supplyReserve,lowSupplyFactor}=balance.closeCombat;
     return lowSupplyFactor+(1-lowSupplyFactor)*Math.min(1,s.stocks[u.side].supplies/supplyReserve);
 }
 function strengthRatio(u){return u.hp/(u.maxHp??craft[u.type][2])}
-function armorThreshold(part){return part.type==='tank'?partProtection(part):0}
+function armorThreshold(part){return part.type==='tank'?partProtection(part)-(part.armor==='compositeArmor'?1:0):0}
+// Composite armor reduces damage more than appliqué, but its penetration rating stays at appliqué's, so the
+// standard gun can still defeat it.
+const armorProtection={armor:2,compositeArmor:3};
 function partProtection(part){
+    // The launcher rides an armoured tank hull, so it keeps a tank's base protection.
     const base=part.type==='infantry'?2:part.type==='tank'?4:0;
-    return base+(part.defense||0)+(part.armor==='armor'?2:0);
+    return base+(part.defense||0)+(armorProtection[part.armor]||0);
 }
 function weaponPenetration(part){
     if(lightSupportVehicle(part))return vehicleWeapon(part)?.penetration;
@@ -580,7 +637,7 @@ function finishWithdrawal(s,u){
     setOrganization(s,u,organization);
 }
 function withdrawalCountdown(s,u){
-    return u.withdrawal?'Withdrawing · '+Math.max(0,Math.ceil((u.withdrawal.end-s.time)/1000))+'s':'';
+    return u.withdrawal?'Withdrawing · '+duration(u.withdrawal.end-s.time):'';
 }
 function focusWithdrawal(s,attacker,target){
     if(!withdrawalTargets(s,attacker).includes(target))return false;
@@ -617,7 +674,7 @@ function finishBattles(s){
 }
 function volley(s,fight){
     fight.rounds=(fight.rounds||0)+1;
-    const group=groundForces(s).filter(u=>u.fight===fight.id),ground=battleGround(fight,group),hits=new Map();
+    const group=groundForces(s).filter(u=>u.fight===fight.id),ground=battleGround(s,fight,group),hits=new Map();
     const tuning=balance.closeCombat,random=rng((s.combatSeed??1)*7139+fight.id*263+fight.rounds*941);
     for(const side of [0,1]){
         const enemies=group.filter(u=>u.side!==side);
@@ -654,7 +711,7 @@ function tick(s,until){
     let changed=false;
     while(!s.result){
         refreshDriveProfiles(s);
-        const scheduled=Math.min(s.nextSupport,...s.battlefield.shells.map(shot=>shot.landsAt),...s.labs.flatMap(l=>l.jobs.map(job=>job?.end??Infinity)),...s.sites.map(site=>site.job?.end??Infinity),...s.fights.map(f=>f.next),s.nextDay,s.nextAI,...Object.values(s.orders).map(r=>r.end),...s.assets.filter(u=>u.order?.mode==='drive').map(u=>u.edge.end),...groundForces(s).map(u=>u.withdrawal?.end??Infinity));
+        const scheduled=Math.min(s.nextSupport,...s.battlefield.shells.map(shot=>shot.landsAt),...s.labs.flatMap(l=>l.jobs.map(job=>job?.end??Infinity)),...s.sites.map(site=>site.job?.end??Infinity),...s.fights.map(f=>f.next),s.nextDay,s.nextAI,...Object.values(s.orders).map(r=>r.end),...s.assets.filter(u=>u.order?.mode==='drive').map(u=>u.edge.end),...flightEnds(s),...groundForces(s).map(u=>u.withdrawal?.end??Infinity));
         const hit=contact(s,Math.min(scheduled,until));
         const next=Math.min(scheduled,hit.time);
         if(next>until){advanceTime(s,until);break}
@@ -663,6 +720,7 @@ function tick(s,until){
         while(meeting.time===next){roadContact(s,meeting);meeting=contact(s,next)}
         arrivals(s);
         driveArrivals(s);
+        airArrivals(s);
         for(const f of [...s.fights])if(f.next<=next)volley(s,f);
         resolveArtilleryLandings(s);
         finishResearch(s);
@@ -688,17 +746,17 @@ function tick(s,until){
         }
         if(next===s.nextAI){
             for(const u of s.assets.filter(v=>v.side&&!v.order&&campaignAllows(v.type))){
-                if(u.type==='jet')issueMission(s,u,'patrol',null,provinces[6]);
                 if(craft[u.type][1]==='dock')issueMission(s,u,'sail',null,stations[0]);
             }
             if(s.day%2===1){
-                for(const k of ['gun','jet','cutter','lift','sub','scout','carrier']){
-                    if(!campaignAllows(k)||!s.labs[1].known.includes(k)||s.assets.some(v=>v.side&&v.type===k))continue;
+                for(const k of ['gun','cutter','sub','scout','carrier']){
+                    if(!campaignAllows(k)||!baseUnlocked(s.labs[1],k)||s.assets.some(v=>v.side&&v.type===k))continue;
                     const facility=unitFacility(k),p=Object.keys(cityNames).map(Number).find(i=>s.owners[i]===1&&!s.sites[i].job&&(facility!=='dock'||seaports.includes(i)));
                     if(p!==undefined&&startWork(s,p,s.sites[p][facility]?k:facility,1))break;
                 }
             }
-            const tech=['light','lightTurret','standard','gun','jet','cutter','lift','wheeled','scout','carrier','sub','secondary','medium','heavy','heavyTurret','cannon','armor','engine','supportWeapon','engineer','wheelgun','trackgun','howitzer','longHowitzer','lightPack','protection'].find(k=>!researchBlock(s,1,k,false));
+            aiAir(s);
+            const tech=['light','scoutChassis','wheeled','carrierModule','lightTurret','standard','gun','fighter','bomber','heavyBomber','fighterUpgrade','jetFighter','cutter','sub','secondary','medium','heavy','mediumTurret','heavyTurret','cannon','armor','engine','supportWeapon','engineer','wheelgun','trackgun','howitzer','longHowitzer','lightPack','protection'].find(k=>!researchBlock(s,1,k,false));
             if(tech)beginResearch(s,1,tech);
             for(const [id,to] of Object.entries(ai(s)))dispatch(s,s.units.find(u=>u.id===id),to);
             s.nextAI+=AI_INTERVAL;
@@ -742,6 +800,22 @@ function landMovePlan(s,u,dest,support=false,cache,withdraw=false){
     if(!legs?.length)return null;
     const time=legs.reduce((total,l)=>total+cost(routeBetween(l.a,l.b),l.a,l.f,l.g),0);
     return {legs,time};
+}
+// When a road opens, a marching unit finishes its current leg, then takes the fastest way on from that junction if it
+// beats the rest of its planned trip. Same costs as the planner and the displayed estimate (marchProfile).
+function replanTrips(s){
+    for(const u of s.units){
+        const r=s.orders[u.id];
+        if(!r||r.held||u.fight||!u.trip?.length||(r.goal??Number(!r.returning))!==1)continue;
+        const last=u.trip.at(-1),dest=last.g===1?last.b:{a:last.a,b:last.b,t:last.g};
+        const profiles=new Map(),cost=(route,a=route.a,f=0,g=1)=>{
+            if(!profiles.has(route))profiles.set(route,marchProfile(s,u,route));
+            return roadTimeBetween(profiles.get(route),route,a,f,g);
+        };
+        const time=legs=>legs.reduce((total,l)=>total+cost(routeBetween(l.a,l.b),l.a,l.f,l.g),0);
+        const legs=roadItinerary({pos:r.to},dest,null,0,cost);
+        if(legs?.length&&time(legs)<time(u.trip)-1)u.trip=legs;
+    }
 }
 function applyLandMove(s,u,plan,support=false,mode='move',group=false){
     if(movementLocked(u))return false;

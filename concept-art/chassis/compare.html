@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roster Comparison</title>
+<!-- Development-only comparison of the whole ground vehicle roster. Not linked from the game.
+     Open this file in a browser from the project folder: it loads the game's own model code, so every image here is
+     exactly what the map, research cards and Unit Classes draw (same rasteriser, camera, scale and lighting). -->
+<style>
+:root{--bg:#20251f;--panel:#2b3229;--ink:#e4e2d4;--dim:#a8a996;--line:#454d42;--ground:#6f7558}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:8px 0 4px}h2{font-size:16px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+p{color:var(--dim);margin:4px 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px;text-align:center}
+figcaption{font-size:12px;color:var(--dim);max-width:260px}
+canvas{display:block;image-rendering:pixelated;margin:0 auto}
+.ground canvas{background:var(--ground)}
+</style></head><body><main>
+<h1>Ground roster comparison</h1>
+<p>Every image uses the game's research-card camera (heading .58), its flat lighting and one shared scale, so sizes compare directly. Frame edges are outlined: a part touching them would be clipped in the game.</p>
+<div id="out"></div>
+</main>
+<script src="../../balance.js"></script><script src="../../economy.js"></script><script src="../../campaign.js"></script>
+<script src="../../armour-models.js"></script><script src="../../vehicle-models.js"></script><script src="../../models.js"></script><script src="../../doctrine.js"></script><script src="../../theatre.js"></script>
+<script>
+'use strict';
+const out=document.getElementById('out');
+function render(design,{size=240,heading=.58,show=size,stage=0,swivel=0,type='tank'}={}){
+    const raster=size,c=document.createElement('canvas');c.width=c.height=raster;
+    const pixels=rasterModel(design.type||type,design.side||0,heading,0,design,{size:raster,stage,swivel,muzzles:{}});
+    c.getContext('2d').putImageData(new ImageData(pixels,raster,raster),0,0);
+    c.style.width=c.style.height=show+'px';c.style.outline='1px dashed #5b6457';
+    return c;
+}
+function section(title,note,items,opts={},cls=''){
+    const h=document.createElement('h2');h.textContent=title;out.append(h);
+    if(note){const p=document.createElement('p');p.textContent=note;out.append(p)}
+    const row=document.createElement('div');row.className='row '+cls;out.append(row);
+    for(const [label,design,o] of items){const f=document.createElement('figure');
+        f.append(render(design,{...opts,...o}));const cap=document.createElement('figcaption');cap.textContent=label;f.append(cap);row.append(f)}
+}
+const hulls=['light','medium','heavy'],name={light:'Light',medium:'Medium',heavy:'Heavy'};
+const gunTank={light:{turret:'lightTurret',gun:'standard'},medium:{turret:'mediumTurret',gun:'standard'},heavy:{turret:'heavyTurret',gun:'cannon'}};
+const full=b=>({base:b,...gunTank[b],kit:'secondary',armor:'armor'});
+section('Bare chassis','Day-one hull research: running gear, hull, skirts and the covered turret ring.',hulls.map(b=>[name[b]+' Tank Chassis',{base:b,turret:'none',gun:'none'}]));
+section('Conventional gun tanks','Each hull with its own turret tier: light and medium carry the standard gun, the heavy turret the heavy cannon. Appliqué armour and the roof weapon station fitted.',hulls.map(b=>[name[b]+' · '+gunTank[b].turret.replace('Turret',' turret')+' · '+gunTank[b].gun,full(b)]));
+section('Specialized configurations','Role mounts per hull: light takes both, medium the thermobaric launcher (tracked artillery), heavy the mine-clearing flail (breaching under fire).',[
+    ['Light · mine-clearing flail',{base:'light',turret:'mineFlail',gun:'none',kit:'secondary',armor:'armor'}],
+    ['Light · thermobaric launcher',{base:'light',turret:'thermobaric',gun:'none',armor:'armor'},{type:'trackgun'}],
+    ['Medium · thermobaric launcher',{base:'medium',turret:'thermobaric',gun:'none',armor:'armor'},{type:'trackgun'}],
+    ['Heavy · mine-clearing flail',{base:'heavy',turret:'mineFlail',gun:'none',kit:'secondary',armor:'armor'}]]);
+for(const b of ['medium','heavy'])section(name[b]+' hull: turret options','Every turret this hull accepts, standard gun, no armour.',
+    ['lightTurret','mediumTurret','heavyTurret'].map(t=>[t,{base:b,turret:t,gun:'standard'}]));
+for(const b of hulls)section(name[b]+' hull: protection and mobility','No armour, appliqué, composite; then engine upgrade and improved suspension.',[
+    ['no armour',{base:b,...gunTank[b]}],['appliqué',{base:b,...gunTank[b],armor:'armor'}],['composite',{base:b,...gunTank[b],armor:'compositeArmor'}],
+    ['engine upgrade',{base:b,...gunTank[b],engine:'engine'}],['improved suspension',{base:b,...gunTank[b],engine:'suspension'}]],{size:240,show:200});
+section('Recon and transport','Lynx scout car, Marten carrier with the roof gun, Marten with the support turret and appliqué, the wheeled gun vehicle.',[
+    ['Lynx · roof gun',{type:'scout',gun:'crewGun'},{type:'scout'}],['Marten · roof gun',{type:'carrier',gun:'crewGun'},{type:'carrier'}],
+    ['Marten · support turret, appliqué',{type:'carrier',gun:'supportTurret',armor:'armor'},{type:'carrier'}],
+    ['Wheeled gun vehicle',{base:'wheeled',turret:'lightTurret',gun:'standard'}]]);
+section('Artillery','Bracken 6x6 wheeled guns, the Cairn tracked chassis with each fitting, and the towed guns (towed guns keep their larger figure scale).',[
+    ['Bracken · field gun',{type:'wheelgun',base:'wheelgun',gun:'brackenFieldGun'},{type:'wheelgun'}],['Bracken · howitzer',{type:'wheelgun',base:'wheelgun',gun:'brackenHowitzer'},{type:'wheelgun'}],
+    ['Cairn · bare',{type:'trackgun',base:'trackgun',gun:'none'},{type:'trackgun'}],['Cairn · field gun',{type:'trackgun',base:'trackgun',gun:'cairnFieldGun'},{type:'trackgun'}],
+    ['Cairn · howitzer',{type:'trackgun',base:'trackgun',gun:'cairnHowitzer'},{type:'trackgun'}],['Cairn · long-range howitzer',{type:'trackgun',base:'trackgun',gun:'cairnLongHowitzer'},{type:'trackgun'}],
+    ['Cairn · rocket launcher',{type:'trackgun',base:'trackgun',gun:'cairnRocket'},{type:'trackgun'}],
+    ['Towed field gun',{type:'gun',gun:'fieldGun'},{type:'gun'}],['Towed howitzer',{type:'gun',gun:'howitzer'},{type:'gun'}],['Towed long howitzer',{type:'gun',gun:'longHowitzer'},{type:'gun'}]]);
+section('Whole roster at gameplay zoom','Map figure size, ground colour, same order as above.',[
+    ...hulls.map(b=>[name[b],full(b),{show:38}]),['Lynx',{type:'scout',gun:'crewGun'},{type:'scout',show:38}],['Marten',{type:'carrier',gun:'supportTurret'},{type:'carrier',show:38}],
+    ['Bracken',{type:'wheelgun',base:'wheelgun',gun:'brackenHowitzer'},{type:'wheelgun',show:38}],['Cairn',{type:'trackgun',base:'trackgun',gun:'cairnHowitzer'},{type:'trackgun',show:38}],
+    ['Cairn rocket',{type:'trackgun',base:'trackgun',gun:'cairnRocket'},{type:'trackgun',show:38}],['Towed gun',{type:'gun',gun:'howitzer'},{type:'gun',show:38}],
+    ['Infantry',{type:'infantry',kit:'none'},{show:24,type:'infantry'}]],{},'ground');
+section('Enemy palette','Side 1 colours, same models.',hulls.map(b=>[name[b],{...full(b),side:1}]));
+section('Normal gameplay zoom','Map figure size (38 px per tank at map scale 1), on ground colour, with an infantry figure at its map size for reference.',
+    [...hulls.map(b=>[name[b],full(b),{show:38}]),['Infantry',{type:'infantry',kit:'none'},{show:24,type:'infantry'}]],{},'ground');
+section('Gameplay zoom ×2','The same frames at twice map scale.',hulls.map(b=>[name[b],full(b),{show:76}]),{},'ground');
+section('Close-up zoom','Rendered at double resolution (480 px frame) to check detail.',hulls.map(b=>[name[b],{...full(b),armor:'compositeArmor'},{size:480,show:360}]));
+section('Combat frames','Recoil and a turned turret, as the map draws them while firing.',hulls.map(b=>[name[b]+' · firing, turret 45°',full(b),{stage:2,swivel:Math.PI/4}]));
+for(const b of hulls)section(name[b]+' · map headings','Eight of the sixteen map headings at ×2 gameplay zoom.',
+    Array.from({length:8},(_,i)=>['heading '+i*2,full(b),{heading:i*Math.PI/4,show:96}]),{},'ground');
+</script></body></html>
